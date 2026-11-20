@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/context";
+import Dashboard from "./dashboard/Dashboard";
 
 function SessionGate() {
   const { status } = useAuth();
@@ -78,9 +79,7 @@ export function App() {
     <Route path="/login" element={<Login />} />
     <Route element={<SessionGate />}><Route element={<Layout />}>
       <Route index element={<Navigate to="/dashboard" replace />} />
-      <Route path="/dashboard" element={<section className="panel"><h1>Visão geral</h1>
-        <p>Seu acesso está ativo. O painel de monitoramento será disponibilizado na próxima etapa.</p>
-      </section>} />
+      <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/session" element={<SessionPage />} />
       <Route path="*" element={<section className="panel"><h1>Página não encontrada</h1><Link to="/dashboard">Voltar à visão geral</Link></section>} />
     </Route></Route>

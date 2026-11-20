@@ -77,3 +77,7 @@ O roteiro também verifica navegação por teclado, recuperação após perda de
 e propagação de logout para outra aba. Os resultados efetivamente executados
 estão em [testing.md](testing.md). Fechar uma aba não equivale a revogação no
 servidor; os prazos dos cookies/JWT continuam sendo respeitados.
+
+Na etapa 8.3, o mesmo roteiro passou a incluir os cenários de
+[dashboard](frontend-dashboard.md), com respostas simuladas restritas ao perfil
+de teste e consultas reais antes/depois da interceptação.

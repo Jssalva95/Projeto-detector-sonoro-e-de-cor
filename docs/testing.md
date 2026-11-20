@@ -1382,3 +1382,78 @@ não cria dados de produção, não envia alertas e não modifica as durações 
 Os testes de concorrência também verificam logout durante login/restauração,
 respostas tardias, única renovação concorrente, limite de um retry GET, ausência
 de retry automático de gravações e marcador de saída quando há falha de rede.
+
+## Fase 8.3 — dashboard — 2026-11-20
+
+Escopo aprovado: resumo, gráfico em UTC com Recharts, listagem paginada e filtro
+por estado. Contratos e operação em [frontend-dashboard.md](frontend-dashboard.md).
+Sem alteração de backend, migrations, credenciais ou configuração de sessão.
+README atualizado no padrão de blocos das fases anteriores, incluindo 8.1 e 8.2.
+
+Comandos executados (npm em `frontend`, demais na raiz):
+
+```powershell
+npm.cmd view recharts version peerDependencies --json
+npm.cmd install --save-exact recharts@3.11.0 react-is@19.1.0 --cache ../.tools/npm-cache
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd audit --json --cache ../.tools/npm-cache --fetch-timeout=15000 --fetch-retries=0
+docker compose build frontend
+docker compose up -d --no-deps --wait frontend
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short tests/test_dashboard.py tests/test_browser_auth.py tests/test_cors.py
+node frontend/tests/browser-session.mjs
+docker compose config --quiet
+docker compose ps
+docker compose exec -T backend python -m alembic current
+git diff --check
+git diff
+git status --short
+```
+
+No build Windows, somente `VITE_API_BASE_URL` e `VITE_WS_URL` foram carregadas do
+`.env` da raiz para o processo, sem copiar segredos para o frontend.
+
+Resultados:
+
+- 91 testes frontend passaram, incluindo os 63 anteriores e 28 casos novos:
+  decoders, IDs seguros, UTC, limite com intervalos parciais, validação de páginas,
+  cancelamento e respostas atrasadas, erro/recuperação e consultas autenticadas
+  nos três perfis. TypeScript aprovado.
+- Backend direcionado: 115 passaram. A suíte completa não foi repetida nesta
+  entrega; não houve mudança de código backend.
+- Builds Windows e Docker aprovados. Gráfico fica em chunk separado do login/aplicação.
+- Auditoria npm completa: zero vulnerabilidades reportadas.
+- Edge com consultas reais: dashboard carregou os três endpoints e manteve sessão
+  no F5. O banco local não tinha máquinas; zeros foram recebidos da API.
+- Fixtures somente no Fetch do perfil isolado: gráfico com eventos, paginação,
+  troca de filtro zerando offset, UNKNOWN, resposta atrasada descartada, período
+  excessivo barrado antes da requisição, respostas 503/inválidas e vazios reais.
+  Erros não produziram métricas zero. Nenhuma fixture foi inserida no PostgreSQL.
+- Falha parcial de resumo preservou os outros dois blocos; o botão Tentar novamente
+  recuperou o resumo sem exigir novo login.
+- Roteiro de sessão repetido: navegação, F5, recuperação de rede, renovação,
+  refresh sem extensão de prazo, access sem refresh, cookies HttpOnly, CSRF,
+  logout entre abas e F5 após logout passaram.
+- Inspeção visual em 1280x800 e 390x844: gráfico/filtros legíveis; sem overflow
+  horizontal da página. A tabela mantém rolagem própria e foco para teclado.
+  Há tabela textual alternativa ao gráfico. Não equivale a auditoria completa
+  de acessibilidade ou compatibilidade com todos os navegadores.
+- Compose válido; backend, frontend e PostgreSQL healthy. Alembic permaneceu
+  em `0005_alert_test_attempts (head)`. Consultas via `Invoke-WebRequest` a
+  `/health`, `/ready`, `/docs` e `/openapi.json` retornaram HTTP 200.
+- Diff revisado e sem erros de whitespace; somente avisos LF/CRLF do Git.
+  Arquivos deixados sem commit para revisão do usuário.
+
+Correções durante validação: anotação explícita do retorno do decoder de máquinas
+para preservar o enum TypeScript; interceptação de Fetch de teste instalada antes
+da criação do cliente e compatível com URLs relativas/Request; espera do roteiro
+tolera somente a troca de contexto CDP durante navegação. Nenhum erro da aplicação
+é ignorado pelo teste. As tentativas intermediárias falharam nesses pontos antes
+de o roteiro completo passar.
+
+Avisos não bloqueantes: depreciação Starlette/AnyIO e diretivas `use client` do
+React Router ignoradas no bundle SPA. npm nativo informou política de script
+esbuild não aprovada; testes executaram normalmente e a política global não foi
+alterada. Capturas/perfis permanecem em `.tools/` ignorado. Sem envio de alertas,
+seeds, alteração de duração JWT, implementação de WebSocket no frontend ou CRUD.

@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { verifyDashboard } from './dashboard-scenarios.mjs';
 
 const env = {};
 for (const line of (await readFile('.env', 'utf8')).split(/\r?\n/)) {
@@ -30,7 +31,11 @@ function command(method, params = {}, target = sessionId) {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => { pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 15000);
     pending.set(id, { resolve: value => { clearTimeout(timeout); resolve(value); },
-      reject: () => { clearTimeout(timeout); reject(new Error('CDP command failed: ' + method)); } });
+      reject: error => {
+        clearTimeout(timeout);
+        const replacedContext = method === 'Runtime.evaluate' && /context.*(?:destroyed|not found)|Cannot find context|Inspected target navigated/i.test(error?.message ?? '');
+        reject(new Error(replacedContext ? 'Browser context changed' : 'CDP command failed: ' + method));
+      } });
     socket.send(JSON.stringify({ id, method, params, sessionId: target }));
   });
 }
@@ -41,7 +46,8 @@ async function evaluate(expression) {
 }
 async function until(expression) {
   for (let i = 0; i < 100; i++) {
-    if (await evaluate(expression)) return;
+    try { if (await evaluate(expression)) return; }
+    catch (error) { if (error.message !== 'Browser context changed') throw error; }
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   throw new Error('Browser state did not become ready');
@@ -81,7 +87,7 @@ try {
     const waiter = pending.get(message.id);
     if (!waiter) return;
     pending.delete(message.id);
-    message.error ? waiter.reject() : waiter.resolve(message.result);
+    message.error ? waiter.reject(message.error) : waiter.resolve(message.result);
   };
   const target = await command('Target.createTarget', { url: 'about:blank' }, undefined);
   ({ sessionId } = await command('Target.attachToTarget', { targetId: target.targetId, flatten: true }, undefined));
@@ -106,6 +112,7 @@ try {
   assert.ok(await evaluate('window.__navigationProbe === true'), 'Navigation reloaded document');
   await reload();
   await until("location.pathname === '/dashboard' && !!document.querySelector('nav')");
+  await verifyDashboard({ evaluate, until, command, capture, reload });
   // Temporary connectivity loss must not clear the browser's credentials.
   await command('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await evaluate("window.dispatchEvent(new Event('focus'))");

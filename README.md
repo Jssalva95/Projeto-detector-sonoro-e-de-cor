@@ -4,6 +4,26 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 3: dashboard.** Resumo operacional, gráfico de eventos em UTC
+> e listagem paginada de máquinas, com filtros e atualização manual:
+> [docs/frontend-dashboard.md](docs/frontend-dashboard.md).
+> Consultas reutilizam a sessão existente; nenhuma regra de falha é calculada
+> no navegador. Validação da etapa: 91 testes frontend, 115 testes backend
+> direcionados, builds Windows/Docker e roteiro no Edge aprovados.
+
+> **Fase 8 — etapa 2: login, sessão e navegação.** Continuidade no F5, cookies
+> HttpOnly, renovação do access e logout entre abas:
+> [docs/frontend-session.md](docs/frontend-session.md).
+> Validação da etapa: 63 testes frontend e 855 testes na regressão backend;
+> módulo browser repetido com 28 casos após adicionar um teste de expiração.
+> Roteiro no Edge e build aprovados.
+
+> **Fase 8 — etapa 1: integração HTTP e CORS.** Cliente Fetch tipado, configuração
+> pública e tratamento de erros: [docs/frontend-integration.md](docs/frontend-integration.md).
+> Validação da etapa: 37 testes frontend e 828 testes na regressão backend;
+> build e integração HTTP/CORS aprovados. A auditoria foi reavaliada na etapa 2,
+> conforme o histórico de testes.
+
 > **Preparação da Fase 8 — etapa 5: testes de envio.** Fila independente com
 > UUID idempotente, cooldown, worker compartilhado e reconciliação sem reenvio:
 > [docs/alert-tests.md](docs/alert-tests.md).
