@@ -84,3 +84,6 @@ de teste e consultas reais antes/depois da interceptação.
 
 A etapa 8.4 acrescenta [máquinas, dispositivos e histórico](frontend-equipment.md)
 ao roteiro, incluindo gravações interceptadas somente no perfil de teste.
+
+A etapa 8.5.1 acrescenta [consulta e reconhecimento de eventos](frontend-events.md),
+com testes de permissões, resultado incerto e gravações interceptadas no navegador.

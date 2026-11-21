@@ -98,5 +98,6 @@ não enviam alertas e não são usadas na aplicação normal. Testes backend val
 persistência e RBAC em schema isolado. Capturas em `.tools/` podem conter a
 identificação da conta de teste e não devem ser publicadas sem revisão.
 
-Resultados executados em [testing.md](testing.md). A próxima etapa de frontend
-é eventos/WebSocket, mediante autorização; não está implementada nesta entrega.
+Resultados executados em [testing.md](testing.md). A entrega seguinte, 8.5.1,
+reutiliza os componentes de histórico para [consulta e reconhecimento de eventos](frontend-events.md).
+WebSocket no frontend permanece para as próximas partes da etapa 5.

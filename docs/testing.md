@@ -1541,3 +1541,60 @@ Sem dados de teste nas tabelas públicas, sem envio de alertas e sem credenciais
 nos logs. Perfis/capturas ficam em `.tools/` ignorado. Os avisos não bloqueantes
 Starlette/AnyIO e diretivas `use client` do React Router permanecem. Diff revisado,
 sem erros de whitespace (somente aviso LF/CRLF). Alterações deixadas sem commit.
+
+## Fase 8 — etapa 5.1: eventos e reconhecimento (2026-11-21)
+
+Escopo: [frontend-events.md](frontend-events.md). Base verificada em `ae2165f`,
+com árvore limpa antes de editar. Não inclui WebSocket no frontend.
+
+Comandos executados (npm na pasta `frontend`, demais na raiz):
+
+```powershell
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+docker compose build frontend
+docker compose up -d --no-deps --wait frontend
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short tests/test_events.py tests/test_event_concurrency.py
+node frontend/tests/browser-session.mjs
+docker compose config --quiet
+docker compose ps
+git diff --check
+git diff
+git status --short
+```
+
+Build nativo carregou apenas VITE_API_BASE_URL/VITE_WS_URL do `.env` no processo,
+sem imprimir segredos. Resultados:
+
+- **150 testes frontend passaram**: 119 anteriores e 31 novos, com permissões,
+  validação do detalhe, POST sem corpo, ausência de retry automático inclusive em
+  401, resultado incerto, reconciliação, primeiro responsável, bloqueio de clique
+  duplicado e descarte de respostas antigas. TypeScript aprovado.
+- **63 testes backend passaram**, incluindo eventos e concorrência. Usam schemas
+  isolados; a suíte completa backend não foi repetida nesta entrega.
+- Builds Windows e Docker aprovados; imagem final inclui revisão do texto da
+  página. Frontend atualizado; backend e PostgreSQL preservados.
+- Compose válido, frontend/backend/PostgreSQL healthy. `Invoke-WebRequest` a
+  `/health`, `/ready` e `/docs` retornou HTTP 200.
+- Roteiro Edge: GET real da lista, filtros enviados com reconhecimento false,
+  paginação, detalhes, foco ao abrir/fechar, mensagem tratada como texto,
+  ADMIN/OPERATOR/VIEWER, POST sem corpo, clique duplicado bloqueado, preservação
+  de filtros após reconhecimento e remoção do item da lista de não reconhecidos.
+- Falha após gravação simulada exigiu GET, recuperando reconhecimento já feito
+  sem outro POST. GET indisponível, 403, 404, resposta inválida e lista vazia
+  apresentaram estados explícitos. Fechar o detalhe durante POST não reabriu o
+  painel ao receber a resposta tardia.
+- Regressão do navegador passou para dashboard, máquinas/dispositivos/histórico
+  e sessão, incluindo F5, renovação, CSRF e logout entre abas. Gravações do
+  roteiro são interceptadas no perfil isolado, sem alterar eventos reais nem
+  enviar alertas. RBAC real também é coberto pela suíte backend.
+- Capturas de lista/detalhe desktop 1280x800 e detalhe móvel 390x844 inspecionadas.
+  Sem overflow horizontal da página no cenário testado; tabela tem rolagem
+  própria. Não equivale a auditoria completa de acessibilidade/navegadores.
+
+Nenhuma dependência, migration ou variável de ambiente adicionada. Permanecem
+os avisos não bloqueantes de `use client` do React Router e depreciação
+Starlette/AnyIO. Não há script lint definido. Diff revisado, sem erros de
+whitespace; avisos LF/CRLF correspondem à configuração Git no Windows.
+Arquivos deixados sem commit. Próxima parte: 8.5.2, conexão WebSocket autenticada.

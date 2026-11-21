@@ -10,13 +10,14 @@ import { historyApi, historyPeriod, localTime, localZone, type HistoryQuery } fr
 const ReadingChart = lazy(() => import('./ReadingChart'));
 const PAGE_SIZE = 50; // Existing REST default, not a total or snapshot.
 
-export function EventTable({ events }: { events: EventRecord[] }) {
+export function EventTable({ events, onSelect }: { events: EventRecord[]; onSelect?: (id: number) => void }) {
   return <div className="table-scroll" tabIndex={0} role="region" aria-label="Histórico de eventos"><table className="history-table">
-    <thead><tr><th>Data/hora</th><th>Máquina / dispositivo</th><th>Evento / severidade</th><th>Mensagem</th><th>Reconhecimento</th></tr></thead>
+    <thead><tr><th>Data/hora</th><th>Máquina / dispositivo</th><th>Evento / severidade</th><th>Mensagem</th><th>Reconhecimento</th>{onSelect && <th>Detalhes</th>}</tr></thead>
     <tbody>{events.map(e => <tr key={e.id}><td>{localTime(e.started_at)}<small>Fim: {localTime(e.ended_at)}</small></td>
       <td><Link to={`/machines/${e.machine_id}`}>Máquina {e.machine_id}</Link><small>Dispositivo {e.device_id}</small></td>
       <td>{e.event_type}<small>{e.severity}</small></td><td className="preserve-text">{e.message}</td>
       <td>{e.acknowledged ? `Reconhecido pelo usuário ${e.acknowledged_by}` : 'Não reconhecido'}{e.acknowledged && <small>{localTime(e.acknowledged_at)}</small>}</td>
+      {onSelect && <td><button className="secondary" onClick={() => onSelect(e.id)}>Ver evento {e.id}</button></td>}
     </tr>)}</tbody></table></div>;
 }
 export function ReadingTable({ readings }: { readings: Reading[] }) {
@@ -38,7 +39,9 @@ export default function History({ machineId }: { machineId?: number }) {
     </div><HistoryTab key={`${machineId}-${tab}`} tab={tab} machineId={machineId} />
   </section>;
 }
-function HistoryTab({ tab, machineId }: { tab: 'events' | 'readings'; machineId?: number }) {
+export function HistoryTab({ tab, machineId, onSelect, revision = 0 }: {
+  tab: 'events' | 'readings'; machineId?: number; onSelect?: (id: number) => void; revision?: number;
+}) {
   const { controller } = useAuth(); const api = useMemo(() => historyApi(controller), [controller]);
   const [initial] = useState(initialPeriod);
   const [start, setStart] = useState(initial.start_date.slice(0,16)), [end, setEnd] = useState(initial.end_date.slice(0,16));
@@ -47,7 +50,7 @@ function HistoryTab({ tab, machineId }: { tab: 'events' | 'readings'; machineId?
   const [color, setColor] = useState(''), [sound, setSound] = useState(''), [error, setError] = useState('');
   const [query, setQuery] = useState<HistoryQuery>({ machine_id: machineId, start_date: initial.start_date, end_date: initial.end_date, offset: 0, limit: PAGE_SIZE });
   const load = useCallback(async (signal: AbortSignal) => tab === 'events' ? { kind: 'events' as const, items: await api.events(query, signal) }
-    : { kind: 'readings' as const, items: await api.readings(query, signal) }, [api, tab, query]);
+    : { kind: 'readings' as const, items: await api.readings(query, signal) }, [api, tab, query, revision]);
   const { state, refresh } = useResource(load);
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -73,7 +76,7 @@ function HistoryTab({ tab, machineId }: { tab: 'events' | 'readings'; machineId?
   </form>{error && <p role="alert">{error}</p>}
     <p className="muted">Período aplicado: {localTime(query.start_date ?? null)} até {localTime(query.end_date ?? null)} · limites inclusivos.</p>
     <Result state={state} retry={refresh}>{data => <>
-      {!data.items.length ? <p className="empty-state">Nenhum registro nesta página para os filtros aplicados.</p> : data.kind === 'events' ? <EventTable events={data.items} /> : <>
+      {!data.items.length ? <p className="empty-state">Nenhum registro nesta página para os filtros aplicados.</p> : data.kind === 'events' ? <EventTable events={data.items} onSelect={onSelect} /> : <>
         <h3>Amplitude bruta no tempo</h3><p className="muted">Somente as leituras desta página. Cada ponto é uma leitura; amplitude não representa dB calibrados.</p>
         <Suspense fallback={<p role="status">Carregando gráfico…</p>}><ReadingChart readings={data.items} /></Suspense><ReadingTable readings={data.items} />
       </>}

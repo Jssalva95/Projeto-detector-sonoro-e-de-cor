@@ -4,6 +4,13 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 5.1: consulta e reconhecimento de eventos.** Lista com filtros,
+> paginação e detalhes; ADMIN/OPERATOR podem reconhecer, com reconciliação de
+> resultados incertos: [docs/frontend-events.md](docs/frontend-events.md).
+> Validação: 150 testes frontend, 63 testes backend direcionados, builds
+> Windows/Docker e roteiro no Edge aprovados. WebSocket no frontend permanece
+> para a próxima parte da etapa 5.
+
 > **Fase 8 — etapa 4: máquinas, dispositivos e histórico.** Cadastro com permissões
 > de ADMIN, detalhes operacionais, reassociação de dispositivos e consultas de
 > eventos/leituras: [docs/frontend-equipment.md](docs/frontend-equipment.md).

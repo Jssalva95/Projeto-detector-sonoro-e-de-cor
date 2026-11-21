@@ -4,6 +4,7 @@ import { useAuth } from "./auth/context";
 import Dashboard from "./dashboard/Dashboard";
 import { MachinesPage, MachineDetailPage } from "./equipment/Pages";
 import History from "./history/History";
+import EventsPage from "./events/Events";
 
 function SessionGate() {
   const { status } = useAuth();
@@ -64,7 +65,7 @@ function Layout() {
       <div className="identity"><span>{user?.name}</span><button className="secondary" onClick={() => { void controller.logout(); }}>Sair</button></div>
     </header>
     <div className="workspace"><nav aria-label="Navegação principal">
-      <NavLink to="/dashboard">Visão geral</NavLink><NavLink to="/machines">Máquinas</NavLink><NavLink to="/history">Histórico</NavLink><NavLink to="/session">Minha sessão</NavLink>
+      <NavLink to="/dashboard">Visão geral</NavLink><NavLink to="/machines">Máquinas</NavLink><NavLink to="/events">Eventos</NavLink><NavLink to="/history">Histórico</NavLink><NavLink to="/session">Minha sessão</NavLink>
     </nav><main id="content" tabIndex={-1}><Outlet /></main></div>
   </div>;
 }
@@ -84,6 +85,7 @@ export function App() {
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/machines" element={<MachinesPage />} />
       <Route path="/machines/:id" element={<MachineDetailPage />} />
+      <Route path="/events" element={<EventsPage />} />
       <Route path="/history" element={<section className="equipment-page"><h1>Histórico</h1><History /></section>} />
       <Route path="/session" element={<SessionPage />} />
       <Route path="*" element={<section className="panel"><h1>Página não encontrada</h1><Link to="/dashboard">Voltar à visão geral</Link></section>} />
