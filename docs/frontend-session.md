@@ -81,3 +81,6 @@ servidor; os prazos dos cookies/JWT continuam sendo respeitados.
 Na etapa 8.3, o mesmo roteiro passou a incluir os cenários de
 [dashboard](frontend-dashboard.md), com respostas simuladas restritas ao perfil
 de teste e consultas reais antes/depois da interceptação.
+
+A etapa 8.4 acrescenta [máquinas, dispositivos e histórico](frontend-equipment.md)
+ao roteiro, incluindo gravações interceptadas somente no perfil de teste.

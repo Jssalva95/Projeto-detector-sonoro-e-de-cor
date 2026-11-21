@@ -82,8 +82,26 @@ td small, th small { display: block; color: var(--muted); font-weight: 400; marg
 .loading-state, .empty-state, .error-state { padding: 1rem; border: 1px solid var(--border); background: #f7f9fb; border-radius: .35rem; }
 .error-text, .error-state { color: var(--fault); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.equipment-page { display: grid; gap: 1.5rem; min-width: 0; }
+.equipment-page > *, .history-panel { min-width: 0; }
+.equipment-page h1 { overflow-wrap: anywhere; }
+.equipment-page h2, .equipment-page h3 { margin-top: 0; }
+.form-grid, .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.form-grid label { display: block; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.check-label { display: flex !important; align-items: center; gap: .5rem; font-weight: 400; }
+.check-label input { width: auto; min-height: 24px; margin: 0; }
+.editor { border-left: 4px solid var(--accent); }
+.equipment-table, .history-table { min-width: 760px; }
+.equipment-table td, .equipment-table th, .history-table td { max-width: 22rem; }
+.preserve-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.history-panel .period-filters > label { flex: 1 1 12rem; min-width: 0; }
+.history-panel { margin-top: 1rem; }
+.history-panel h3 { margin-top: 1.5rem; }
 @media (max-width: 1000px) { .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
+  nav { flex-wrap: wrap; }
+  .form-grid, .detail-grid { grid-template-columns: 1fr; }
   .dashboard-panel { padding: 1rem; }
   .metric { padding: .8rem; }
   .metric strong { font-size: 1.7rem; }

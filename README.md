@@ -4,6 +4,13 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 4: máquinas, dispositivos e histórico.** Cadastro com permissões
+> de ADMIN, detalhes operacionais, reassociação de dispositivos e consultas de
+> eventos/leituras: [docs/frontend-equipment.md](docs/frontend-equipment.md).
+> Gravações respeitam os contratos existentes, com confirmação de exclusão e
+> tratamento de resultado incerto. Validação da etapa: 119 testes frontend,
+> 166 testes backend direcionados, builds Windows/Docker e roteiro no Edge aprovados.
+
 > **Fase 8 — etapa 3: dashboard.** Resumo operacional, gráfico de eventos em UTC
 > e listagem paginada de máquinas, com filtros e atualização manual:
 > [docs/frontend-dashboard.md](docs/frontend-dashboard.md).

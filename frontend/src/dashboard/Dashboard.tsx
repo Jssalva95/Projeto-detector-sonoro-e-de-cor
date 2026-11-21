@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/context";
+import { Link } from "react-router-dom";
 import { statuses, reasons, type Bucket, type Status } from "./contracts";
 import { dashboardApi, initialPeriod, periodQuery, type MachineQuery } from "./queries";
 import { AsOf, Result, StatusBadge, statusLabels, utc } from "./components";
@@ -91,7 +92,7 @@ function MachinesPanel({ api, revision }: { api: DashboardApi; revision: number 
           <table className="machine-table"><caption className="sr-only">Máquinas ordenadas pelo ID interno</caption>
             <thead><tr><th scope="col">Máquina</th><th scope="col">Localização</th><th scope="col">Estado</th><th scope="col">Motivo</th></tr></thead>
             <tbody>{data.items.map(machine => <tr key={machine.machine_id}>
-              <th scope="row">{machine.name}<small>Série: {machine.serial_number}</small></th>
+              <th scope="row"><Link to={`/machines/${machine.machine_id}`}>{machine.name}</Link><small>Série: {machine.serial_number}</small></th>
               <td>Bloco: {machine.block}<small>Corredor: {machine.corridor}</small></td>
               <td><StatusBadge status={machine.operational_status ?? "UNKNOWN"} /></td><td>{reasons[machine.reason]}</td>
             </tr>)}</tbody>

@@ -5,6 +5,7 @@ import { mkdtemp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { verifyDashboard } from './dashboard-scenarios.mjs';
+import { verifyEquipment } from './equipment-scenarios.mjs';
 
 const env = {};
 for (const line of (await readFile('.env', 'utf8')).split(/\r?\n/)) {
@@ -46,7 +47,7 @@ async function evaluate(expression) {
 }
 async function until(expression) {
   for (let i = 0; i < 100; i++) {
-    try { if (await evaluate(expression)) return; }
+    try { if (await evaluate(`Boolean(${expression})`)) return; }
     catch (error) { if (error.message !== 'Browser context changed') throw error; }
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -113,6 +114,7 @@ try {
   await reload();
   await until("location.pathname === '/dashboard' && !!document.querySelector('nav')");
   await verifyDashboard({ evaluate, until, command, capture, reload });
+  await verifyEquipment({ evaluate, until, command, capture, reload });
   // Temporary connectivity loss must not clear the browser's credentials.
   await command('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await evaluate("window.dispatchEvent(new Event('focus'))");

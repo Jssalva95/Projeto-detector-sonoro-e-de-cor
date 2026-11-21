@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/context";
 import Dashboard from "./dashboard/Dashboard";
+import { MachinesPage, MachineDetailPage } from "./equipment/Pages";
+import History from "./history/History";
 
 function SessionGate() {
   const { status } = useAuth();
@@ -62,7 +64,7 @@ function Layout() {
       <div className="identity"><span>{user?.name}</span><button className="secondary" onClick={() => { void controller.logout(); }}>Sair</button></div>
     </header>
     <div className="workspace"><nav aria-label="Navegação principal">
-      <NavLink to="/dashboard">Visão geral</NavLink><NavLink to="/session">Minha sessão</NavLink>
+      <NavLink to="/dashboard">Visão geral</NavLink><NavLink to="/machines">Máquinas</NavLink><NavLink to="/history">Histórico</NavLink><NavLink to="/session">Minha sessão</NavLink>
     </nav><main id="content" tabIndex={-1}><Outlet /></main></div>
   </div>;
 }
@@ -80,6 +82,9 @@ export function App() {
     <Route element={<SessionGate />}><Route element={<Layout />}>
       <Route index element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/machines" element={<MachinesPage />} />
+      <Route path="/machines/:id" element={<MachineDetailPage />} />
+      <Route path="/history" element={<section className="equipment-page"><h1>Histórico</h1><History /></section>} />
       <Route path="/session" element={<SessionPage />} />
       <Route path="*" element={<section className="panel"><h1>Página não encontrada</h1><Link to="/dashboard">Voltar à visão geral</Link></section>} />
     </Route></Route>

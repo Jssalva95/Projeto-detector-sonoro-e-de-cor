@@ -1457,3 +1457,87 @@ React Router ignoradas no bundle SPA. npm nativo informou política de script
 esbuild não aprovada; testes executaram normalmente e a política global não foi
 alterada. Capturas/perfis permanecem em `.tools/` ignorado. Sem envio de alertas,
 seeds, alteração de duração JWT, implementação de WebSocket no frontend ou CRUD.
+
+## Fase 8.4 — máquinas, dispositivos e histórico — 2026-11-20
+
+Retomada após interrupção, partindo do commit `11b790b` da etapa 8.3.
+Escopo e limites: [frontend-equipment.md](frontend-equipment.md). Nenhuma mudança
+de backend, contrato HTTP, schema, dependência, segredo ou parâmetro operacional.
+Não foi implementada a etapa 8.5.
+
+Antes da interrupção estavam criadas as telas, contratos, formulários, histórico,
+testes unitários e o roteiro de navegador. Os 119 testes frontend, 166 testes
+backend e build haviam passado, mas o roteiro de navegador ainda parava na criação
+simulada. A revisão confirmou esses arquivos e retomou desse ponto.
+
+Comandos realmente executados (npm em `frontend`, demais na raiz):
+
+```powershell
+git status --short
+git log -3 --oneline
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+docker compose build frontend
+docker compose up -d --no-deps --wait frontend
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short tests/test_equipment.py tests/test_readings.py tests/test_events.py tests/test_operational.py
+node frontend/tests/browser-session.mjs
+docker compose config --quiet
+docker compose ps
+docker compose exec -T backend python -m alembic current
+git diff --check
+git diff
+git status --short
+```
+
+No build nativo, apenas as URLs públicas VITE_API_BASE_URL/VITE_WS_URL existentes
+foram carregadas do `.env` para o processo, sem imprimir/copiar segredos.
+
+Resultados finais:
+
+- **119 testes frontend passaram**, incluindo os 91 anteriores e 28 novos casos
+  para IDs seguros, PATCH somente dos campos alterados, null/vazio, NUL, heartbeat,
+  evidência operacional, amplitude bruta/RGB, filtros false, períodos inclusivos,
+  controles por role e erro de gravação sem retry. TypeScript aprovado.
+- **166 testes backend passaram** novamente após a retomada, usando PostgreSQL
+  isolado: cadastro, leituras, eventos e estado operacional. A suíte completa
+  backend não foi repetida nesta entrega.
+- Builds Windows e Docker passaram. Frontend recriado e healthy; backend e
+  PostgreSQL permaneceram healthy. Compose válido e migration preservada em
+  `0005_alert_test_attempts (head)`.
+- Consultas via `Invoke-WebRequest` a `/health`, `/ready`, `/docs` e
+  `/openapi.json`: HTTP 200.
+- Edge real: consultas de cadastro, dashboard e continuidade da sessão passaram.
+  Gravações exclusivamente interceptadas no perfil isolado validaram criar,
+  editar, exclusão confirmada/cancelada, conflito 409, restrição por vínculo,
+  ativação cadastral, reassociação e preservação de consulta histórica.
+- PATCH de máquina enviou somente o nome editado; PATCH de desativação enviou
+  somente is_active=false. Dispositivos criados/excluídos apenas na fixture.
+- Histórico: 50 leituras por página, próxima página vazia e retorno; gráfico
+  temporal de amplitude bruta; rota global com machine_id e detalhes com ID fixo.
+- Resultado incerto de gravação bloqueou novo envio pelo formulário; duas
+  submissões durante requisição pendente produziram uma única operação. Navegar
+  para outra tela antes da resposta não causou redirecionamento tardio.
+- Controles de gravação ausentes para OPERATOR/VIEWER no navegador; autorização
+  real do backend também coberta pelos testes de equipamentos.
+- Regressão completa do roteiro de dashboard/sessão passou: F5, filtros, erros,
+  renovação, recuperação de rede, cookies HttpOnly, CSRF e logout entre abas.
+- Capturas de formulário, detalhes e histórico inspecionadas em desktop 1280x800
+  e tela estreita 390x844. Sem overflow horizontal da página no cenário testado;
+  tabelas têm rolagem própria e o gráfico tem dados textuais equivalentes. Não
+  constitui auditoria completa de acessibilidade ou de todos os navegadores.
+
+Correções durante a retomada:
+
+- O interceptor de teste preserva URL, método e corpo tanto para Fetch com URL
+  e opções quanto para Fetch com Request. Antes, Request POST era tratado como
+  GET na fixture e o decoder corretamente recusava a resposta incompatível.
+- A espera CDP avalia uma condição booleana, evitando serializar elementos DOM
+  que contêm referências React. Erros da aplicação continuam sendo detectados.
+- O hook de gravação verifica se o formulário ainda está montado antes de
+  atualizar estado ou executar callbacks de navegação após uma resposta.
+
+Sem dados de teste nas tabelas públicas, sem envio de alertas e sem credenciais
+nos logs. Perfis/capturas ficam em `.tools/` ignorado. Os avisos não bloqueantes
+Starlette/AnyIO e diretivas `use client` do React Router permanecem. Diff revisado,
+sem erros de whitespace (somente aviso LF/CRLF). Alterações deixadas sem commit.

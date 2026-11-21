@@ -23,10 +23,10 @@ export interface Machine {
 }
 export interface MachinePage { as_of: string; total: number; limit: number; offset: number; items: Machine[] }
 
-function invalid(): never { throw new Error("Invalid dashboard response"); }
-function record(value: unknown): Record<string, unknown> { return isRecord(value) ? value : invalid(); }
-function string(value: unknown): string { return typeof value === "string" ? value : invalid(); }
-function count(value: unknown): number {
+function invalid(): never { throw new Error("Invalid response"); }
+export function record(value: unknown): Record<string, unknown> { return isRecord(value) ? value : invalid(); }
+export function string(value: unknown): string { return typeof value === "string" ? value : invalid(); }
+export function count(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : invalid();
 }
 export function timestamp(value: unknown): string {
