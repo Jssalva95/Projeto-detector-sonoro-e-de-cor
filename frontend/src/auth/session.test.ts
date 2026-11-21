@@ -173,3 +173,23 @@ test("role is refreshed from the backend, not copied from persisted client state
   await controller.restore();
   expect(controller.getSnapshot().user?.role).toBe("OPERATOR");
 });
+
+test('WebSocket authentication sends one access message without exposing tokens in state', async () => {
+  const { controller } = fixture(); await controller.restore(); const socket = { readyState: 1, send: vi.fn() };
+  expect(await controller.authenticateSocket(socket, new AbortController().signal)).toBeUndefined();
+  expect(socket.send).toHaveBeenCalledExactlyOnceWith(JSON.stringify({ type: 'authenticate', access_token: 'fixture-access' }));
+  expect(JSON.stringify(controller.getSnapshot())).not.toContain('fixture-access');
+});
+test('WebSocket authentication renews expired access through the existing session flow', async () => {
+  const { controller, auth, advance } = fixture(); await controller.restore(); advance(2000);
+  auth.restore.mockResolvedValue(session('renewed-fixture'));
+  const socket = { readyState: 1, send: vi.fn() }; await controller.authenticateSocket(socket, new AbortController().signal);
+  expect(socket.send).toHaveBeenCalledExactlyOnceWith(JSON.stringify({type:'authenticate',access_token:'renewed-fixture'}));
+});
+test.each(['abort','logout','closed'])('WebSocket does not send credentials after %s', async scenario => {
+  const { controller } = fixture(); await controller.restore(); const abort = new AbortController();
+  const socket = { readyState: 1, send: vi.fn() };
+  const task = controller.authenticateSocket(socket, abort.signal);
+  if (scenario === 'abort') abort.abort(); else if (scenario === 'closed') socket.readyState = 3; else void controller.logout();
+  await expect(task).rejects.toMatchObject({kind:'cancelled'}); expect(socket.send).not.toHaveBeenCalled();
+});

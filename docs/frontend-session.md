@@ -87,3 +87,7 @@ ao roteiro, incluindo gravações interceptadas somente no perfil de teste.
 
 A etapa 8.5.1 acrescenta [consulta e reconhecimento de eventos](frontend-events.md),
 com testes de permissões, resultado incerto e gravações interceptadas no navegador.
+
+A etapa 8.5.2 integra [conexão WebSocket autenticada](frontend-realtime.md) à
+sessão. O envio inicial usa access da memória sem expor um getter à interface.
+As durações, cookies e contratos REST permanecem iguais.

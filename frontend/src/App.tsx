@@ -5,6 +5,7 @@ import Dashboard from "./dashboard/Dashboard";
 import { MachinesPage, MachineDetailPage } from "./equipment/Pages";
 import History from "./history/History";
 import EventsPage from "./events/Events";
+import { ConnectionStatus } from "./realtime/context";
 
 function SessionGate() {
   const { status } = useAuth();
@@ -66,7 +67,7 @@ function Layout() {
     </header>
     <div className="workspace"><nav aria-label="Navegação principal">
       <NavLink to="/dashboard">Visão geral</NavLink><NavLink to="/machines">Máquinas</NavLink><NavLink to="/events">Eventos</NavLink><NavLink to="/history">Histórico</NavLink><NavLink to="/session">Minha sessão</NavLink>
-    </nav><main id="content" tabIndex={-1}><Outlet /></main></div>
+    </nav><main id="content" tabIndex={-1}><ConnectionStatus /><Outlet /></main></div>
   </div>;
 }
 function SessionPage() {

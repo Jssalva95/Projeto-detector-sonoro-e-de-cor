@@ -1,5 +1,9 @@
 # Fase 7 — conexão, publicação pós-commit e validação integrada
 
+Complemento posterior: a conexão no frontend foi implementada em
+[Fase 8.5.2](frontend-realtime.md). O registro abaixo descreve a entrega original
+da Fase 7; seus contratos backend permanecem inalterados.
+
 Status: 7.1, 7.2 e 7.3 implementadas e validadas em software em 2026-11-12;
 475 testes passaram na suíte completa. A Fase 8 não foi iniciada.
 

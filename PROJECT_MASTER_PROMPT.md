@@ -1638,7 +1638,9 @@ alerts
 
 Criar ferramenta capaz de simular dispositivos.
 
-Executar cenários normais e falhas.
+Executar cenários normais e falhas (em caso de falhas, o envio das mensagens de alerta deve ser utilizado conforme a logica estabelecida para o escopo).
+
+Obter dados que simulem o comportamento real, tanto para as maquinas quanto para os dados e historico de cenarios normais e de falhas, verificar a estrutra Web desenvolvida para obter os melhores cenarios possiveis, afim de obter dados que simulem o comportamento real previsto para todo o escopo do projeto. (Levar isso em consideração no planejamento pois essa fase precisa ser atualizada de acordo com o que foi desenvolvido na fases anteriores).
 
 ---
 
@@ -1712,12 +1714,12 @@ O Arduino Mega 2560 não possui Wi-Fi nativo. Na V1, utilizar a conexão USB/Ser
 
 Formato recomendado: mensagens JSON delimitadas por linha (`JSON Lines`).
 
-Exemplo:
+Exemplo(Consultar o padrão desenvolvido no backend e adapta-lo, a fim de garantir o funcionamento da comunicação entre o dispositivo IoT e o backend):
 
 ```json
 {
-  "device_id": "MEGA2560-001",
-  "machine_id": "MACHINE-001",
+  "device_id": "Usar padrão compativel com o backend",
+  "machine_id": "Usar o padrão compativel com o backend",
   "color": "RED",
   "red_value": 812,
   "green_value": 190,

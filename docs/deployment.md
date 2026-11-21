@@ -9,6 +9,9 @@
 > Na Fase 8.1, configure também CORS_ALLOWED_ORIGINS, VITE_API_BASE_URL e VITE_WS_URL
 > conforme [frontend-integration.md](frontend-integration.md). São configurações
 > explícitas; somente as URLs públicas são encaminhadas ao frontend.
+> Na Fase 8.5.2, também são obrigatórios VITE_WS_CONNECT_TIMEOUT_SECONDS,
+> VITE_WS_RECONNECT_DELAY_SECONDS e VITE_WS_MAX_RECONNECT_ATTEMPTS. Valores locais
+> aprovados e execução: [frontend-realtime.md](frontend-realtime.md).
 
 ## Escopo e pré-requisitos
 

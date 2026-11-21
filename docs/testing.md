@@ -1598,3 +1598,63 @@ os avisos não bloqueantes de `use client` do React Router e depreciação
 Starlette/AnyIO. Não há script lint definido. Diff revisado, sem erros de
 whitespace; avisos LF/CRLF correspondem à configuração Git no Windows.
 Arquivos deixados sem commit. Próxima parte: 8.5.2, conexão WebSocket autenticada.
+
+## Fase 8 — etapa 5.2: conexão WebSocket autenticada (2026-11-21)
+
+Base inspecionada: commit `6a9467f`, árvore inicialmente limpa. Implementação e
+limites em [frontend-realtime.md](frontend-realtime.md). Uma edição do usuário
+no exemplo IoT de `PROJECT_MASTER_PROMPT.md` apareceu durante a tarefa e foi
+preservada, fora da entrega WebSocket.
+
+Comandos executados (npm na pasta `frontend`, demais na raiz):
+
+```powershell
+git show --check HEAD
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+docker compose config --quiet
+docker compose build frontend
+docker compose up -d --no-deps --wait frontend
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short tests/test_websocket.py tests/test_websocket_transport.py tests/test_websocket_publication.py tests/test_websocket_integration.py tests/test_browser_auth.py
+node frontend/tests/browser-session.mjs
+docker compose ps
+git check-ignore .env
+git diff --check
+git diff
+git status --short
+```
+
+Build Windows carregou apenas as cinco variáveis públicas necessárias do `.env`
+para o processo. Não imprimiu segredos. Resultados:
+
+- **199 testes frontend passaram**: 150 anteriores e 49 novos, cobrindo parâmetros
+  obrigatórios, mensagens, IDs seguros, quatro tipos de notificação, autenticação
+  pelo controlador de sessão, ausência de token no estado público, cancelamento
+  antes do envio, renovação, protocolo, prazos, expiração, limite de reconexões,
+  erro de construção/envio e erro seguido de fechamento tardio. TypeScript passou.
+- **108 testes backend passaram** nas cinco suítes indicadas, com PostgreSQL e
+  transporte em ambiente isolado. Suíte backend completa não repetida nesta parte.
+- Builds Windows e Docker aprovados; frontend atualizado e healthy. Backend e
+  PostgreSQL permaneceram healthy. Compose válido; `.env` continua ignorado.
+- `Invoke-WebRequest` a `/health`, `/ready` e `/docs`: HTTP 200.
+- Edge autenticou WebSocket real com a sessão existente; navegação entre eventos,
+  máquinas e dashboard manteve uma única conexão. Fechamento induzido reconectou
+  ao backend real após o intervalo. Indisponibilidade da sessão fechou o canal;
+  recuperação de rede permitiu nova conexão. URL sem query/credenciais/subprotocolo.
+- Transporte isolado no Edge confirmou revalidação REST em 4401, parada em 4403
+  e JSON incompatível, exatamente cinco reconexões automáticas, retomada manual,
+  bloqueio após sessão recusada e layout estreito. Nenhum evento foi criado nem
+  alerta enviado; recusa de sessão foi simulada sem desativar usuário real.
+- Regressão completa do roteiro de dashboard, cadastro, eventos e sessão passou,
+  incluindo F5, cookies HttpOnly, CSRF, renovação e logout entre abas.
+- Capturas do indicador autenticado desktop (1280x800) e erro móvel (390x844)
+  inspecionadas; sem overflow horizontal no cenário. Não equivale a auditoria
+  completa de acessibilidade ou compatibilidade de todos os navegadores.
+
+Sem dependências novas ou mudanças backend/migrations. Acrescentados somente os
+três parâmetros públicos aprovados ao `.env` local e aos exemplos. Permanecem os
+avisos não bloqueantes React Router `use client` e Starlette/AnyIO. Não há script
+lint configurado. Diff revisado sem erros de whitespace; avisos LF/CRLF do Git.
+Alterações sem commit. Atualização REST das telas, reconciliação e avisos visuais
+permanecem para 8.5.3; o indicador atual não afirma sincronização dos dados.

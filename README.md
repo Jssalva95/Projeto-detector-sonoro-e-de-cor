@@ -4,6 +4,13 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 5.2: conexão WebSocket autenticada.** Um canal por aba,
+> autenticação integrada à sessão, reconexões limitadas e encerramento no logout:
+> [docs/frontend-realtime.md](docs/frontend-realtime.md).
+> Validação: 199 testes frontend, 108 testes backend direcionados, builds
+> Windows/Docker e roteiro no Edge aprovados. Atualização automática das telas
+> e notificações permanecem para 8.5.3.
+
 > **Fase 8 — etapa 5.1: consulta e reconhecimento de eventos.** Lista com filtros,
 > paginação e detalhes; ADMIN/OPERATOR podem reconhecer, com reconciliação de
 > resultados incertos: [docs/frontend-events.md](docs/frontend-events.md).

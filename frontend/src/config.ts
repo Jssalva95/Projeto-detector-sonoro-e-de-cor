@@ -3,6 +3,27 @@ export interface PublicConfig {
   websocketUrl: string;
 }
 
+export interface SocketConfig {
+  connectTimeoutMs: number;
+  reconnectDelayMs: number;
+  maxReconnectAttempts: number;
+}
+export function readSocketConfig(env: Record<string, unknown>): SocketConfig {
+  const positive = (key: string, scale: number) => {
+    const value = env[key];
+    const number = typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value) ? Number(value) : NaN;
+    if (!Number.isFinite(number) || number <= 0 || !Number.isSafeInteger(number * scale) || number * scale > 2_147_483_647) {
+      throw new Error(`Configure ${key} com um valor positivo válido, sem exceder o limite do temporizador.`);
+    }
+    return number * scale;
+  };
+  return {
+    connectTimeoutMs: positive('VITE_WS_CONNECT_TIMEOUT_SECONDS', 1000),
+    reconnectDelayMs: positive('VITE_WS_RECONNECT_DELAY_SECONDS', 1000),
+    maxReconnectAttempts: positive('VITE_WS_MAX_RECONNECT_ATTEMPTS', 1),
+  };
+}
+
 export function readPublicConfig(env: Record<string, unknown>): PublicConfig {
   try {
     const apiValue = env.VITE_API_BASE_URL;

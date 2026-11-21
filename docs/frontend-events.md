@@ -5,6 +5,9 @@ navegação autenticada, reutilizando os filtros, consultas e tabela de históri
 Não implementa conexão WebSocket, notificações nem atualização automática das
 demais telas; essas partes permanecem para as próximas entregas.
 
+Entrega posterior: [8.5.2](frontend-realtime.md) implementa o canal autenticado;
+a atualização automática das telas permanece para 8.5.3.
+
 ## Consulta
 
 - GET `/api/v1/events`: filtros por ID interno da máquina, período, tipo,

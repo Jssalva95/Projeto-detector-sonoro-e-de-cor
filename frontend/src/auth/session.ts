@@ -188,6 +188,16 @@ export class SessionController {
     }
   }
 
+  /** Send once to the configured socket. Never return a JWT to UI state. */
+  async authenticateSocket(socket: Pick<WebSocket, 'readyState' | 'send'>, signal: AbortSignal): Promise<void> {
+    const generation = this.generation;
+    if (signal.aborted || this.state.status !== 'authenticated') throw cancelled();
+    const token = await this.access();
+    if (signal.aborted || generation !== this.generation || this.state.status !== 'authenticated' || socket.readyState !== 1) throw cancelled();
+    try { socket.send(JSON.stringify({ type: 'authenticate', access_token: token })); }
+    catch { throw new ApiError('network', 'Não foi possível autenticar a conexão de eventos.'); }
+  }
+
   request<T>(path: string, decoder: Decoder<T>, options: ProtectedOptions = {}): Promise<T> {
     return this.authorized(token => this.api.request(path, decoder, { ...options, accessToken: token }),
       (options.method ?? "GET") === "GET");
