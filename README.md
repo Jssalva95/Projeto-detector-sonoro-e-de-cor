@@ -4,6 +4,13 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 6.1: administração de destinatários.** Tela `/alerts` para ADMIN,
+> com filtros, paginação, cadastro EMAIL/TELEGRAM, edição parcial e ativação/desativação:
+> [docs/frontend-alerts.md](docs/frontend-alerts.md).
+> Conflitos por histórico e resultados incertos são tratados; canais legados permitem
+> somente consulta/desativação. Validação: 245 testes frontend, 114 testes backend
+> direcionados, builds Windows/Docker e roteiro no Edge aprovados.
+
 > **Fase 8 — etapa 5.3: atualização das telas e aviso de falha.** Notificações
 > solicitam consultas REST agrupadas, com deduplicação, reconciliação após reconexão
 > e preservação de filtros, página e formulários:

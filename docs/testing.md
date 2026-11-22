@@ -1723,3 +1723,64 @@ para cor/som/leituras/reconhecimento. Um período fixo continua fixo. Aviso visu
 representa a última notificação recebida, não o estado operacional atual. Não foi
 executado fluxo de hardware; a validação física permanece separada. Contrato e
 comportamento detalhados em [frontend-realtime.md](frontend-realtime.md).
+
+## Fase 8 — etapa 6.1: destinatários de alertas (2026-11-22)
+
+Base `a397be5` (8.5.3), com árvore limpa antes da implementação. `/alerts` permite
+administração de destinatários pelo ADMIN, reutilizando os contratos existentes.
+Nenhuma mudança de backend, migrations, dependências, credenciais ou `.env`.
+Detalhes em [frontend-alerts.md](frontend-alerts.md).
+
+Comandos executados (npm em `frontend`, demais na raiz):
+
+```powershell
+git status --short
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+docker compose config --quiet
+docker compose build frontend
+docker compose up -d --no-deps --wait frontend
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short tests/test_alert_admin_api.py tests/test_alert_admin_concurrency.py
+node frontend/tests/browser-session.mjs
+docker compose ps
+docker compose exec -T backend python -c "import os, urllib.request; base='http://127.0.0.1:'+os.environ['BACKEND_PORT']; [(print(path, urllib.request.urlopen(base+path).status)) for path in ('/health','/ready','/docs')]"
+git diff --check
+git diff
+git status --short
+```
+
+Build Windows carregou somente as seis variáveis públicas VITE necessárias para
+o processo, sem imprimir segredos. Resultados:
+
+- **245 testes frontend passaram** (22 novos), incluindo decoders, IDs seguros,
+  envelopes de paginação, canais legados, PATCH parcial, `is_active=false`,
+  seleção explícita dos campos de escrita, erro de identidade vinculada, falha
+  incerta sem reenvio, rota/navegação ADMIN e filtros.
+- TypeScript e builds Windows/Docker passaram, com 485 módulos. Uma colisão de
+  resolução entre `Recipients.tsx` e `recipients.ts` no Windows foi encontrada
+  no primeiro typecheck e corrigida com o nome `RecipientsPage.tsx`.
+- **114 testes backend passaram**: API administrativa/RBAC e bloqueios reais no
+  PostgreSQL isolado. Sem chamadas a providers. Suíte backend completa não repetida.
+- Edge validou GET real de destinatários com a conta existente. Depois, todas as
+  gravações/consultas de domínio desse cenário foram interceptadas em memória:
+  cadastro, bloqueio de clique duplo, PATCH somente dos campos alterados,
+  conflito 409 com rascunho preservado, desativação SMS legado, impossibilidade
+  de reativar WHATSAPP, perda de resposta após cadastro e bloqueio de repetição.
+- Paginação, filtro inativo, resposta antiga após troca de filtro, estado vazio,
+  indisponibilidade e resposta inválida passaram. OPERATOR/VIEWER não montaram
+  consultas administrativas, e 403 de escrita foi apresentado corretamente.
+- Regressão completa do roteiro de navegador passou, incluindo equipamentos,
+  eventos, WebSocket/atualizações REST, sessão/F5, renovação, CSRF e logout entre abas.
+- Capturas `.tools/recipients-desktop.png` (1280x800) e
+  `.tools/recipients-form-mobile.png` (390x844) inspecionadas; foco do formulário e
+  retorno à lista conferidos. Sem overflow da página no cenário móvel; a tabela
+  usa rolagem horizontal própria. Não equivale a auditoria completa de acessibilidade.
+- Frontend reconstruído/recriado healthy; backend/PostgreSQL permaneceram healthy.
+  `/health`, `/ready`, `/docs`: HTTP 200. Consulta ao Docker inicialmente bloqueada
+  pelo sandbox foi repetida com permissão e passou.
+
+Sem envio externo, novos destinatários reais ou inicialização de workers. Os avisos
+conhecidos React Router `use client`, Starlette/AnyIO e LF/CRLF não bloquearam os
+checks; não existe script lint configurado. Diff revisado sem erro de whitespace.
+Alterações sem commit. 8.6.2 e 8.6.3 não foram iniciadas.

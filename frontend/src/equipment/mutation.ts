@@ -8,7 +8,7 @@ export function mutationError(error: unknown): { message: string; uncertain: boo
   if (error.status === 409) return { message: "Conflito: identificador já utilizado ou registro com vínculos que impedem a exclusão. Atualize os dados e confira os vínculos.", uncertain: false };
   return { message: error.message, uncertain: false };
 }
-export function useMutation() {
+export function useMutation(describeError: typeof mutationError = mutationError) {
   const lock = useRef(false), [busy, setBusy] = useState(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -17,7 +17,7 @@ export function useMutation() {
     if (lock.current || failure?.uncertain) return;
     lock.current = true; setBusy(true); setFailure(null);
     try { await operation(); if (mounted.current) success(); }
-    catch (error) { if (mounted.current) setFailure(mutationError(error)); }
+    catch (error) { if (mounted.current) setFailure(describeError(error)); }
     finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   return { busy, failure, run };
