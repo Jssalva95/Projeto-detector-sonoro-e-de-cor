@@ -1,4 +1,4 @@
-# Fase 8 — etapa 5.2: conexão WebSocket autenticada
+# Fase 8 — etapas 5.2 e 5.3: WebSocket e atualização das telas
 
 Reutiliza o [contrato WebSocket](websocket.md) e a [sessão do navegador](frontend-session.md),
 sem alterar endpoints, JWTs, cookies, banco ou durações de access/refresh.
@@ -12,6 +12,7 @@ na inicialização. Valores aprovados para o ambiente local:
 VITE_WS_CONNECT_TIMEOUT_SECONDS=15
 VITE_WS_RECONNECT_DELAY_SECONDS=5
 VITE_WS_MAX_RECONNECT_ATTEMPTS=5
+VITE_WS_REFRESH_INTERVAL_MS=1000
 ```
 
 `VITE_WS_URL` continua obrigatório e aponta para `/api/v1/ws/events` no mesmo
@@ -23,9 +24,10 @@ impede iniciar/buildar sem ecoar valores. Compose passa os parâmetros ao build 
 ao Vite local. Para uso nativo, configure `frontend/.env.local` pelo exemplo da
 mesma pasta; não copie segredos do `.env` raiz para o frontend.
 
-O `.env` local recebeu somente os três parâmetros públicos ausentes, preservando
-valores existentes. `VITE_WS_REFRESH_INTERVAL_MS` pertence à parte 8.5.3 e ainda
-não foi adicionado nem exigido.
+8.5.2 adicionou os três parâmetros de transporte. 8.5.3 adiciona o intervalo de
+agrupamento REST: inteiro positivo em milissegundos, até 2147483647, obrigatório
+e sem default. O `.env` local recebeu o valor aprovado 1000; valores e segredos
+existentes foram preservados. Este intervalo não é polling periódico.
 
 ## Ciclo de vida
 
@@ -65,21 +67,60 @@ O navegador não informa o status HTTP do handshake: falha nessa etapa aparece
 como transporte/origem, sem inventar diagnóstico HTTP 403. Quando recebido,
 o código WebSocket 4403 é tratado como recusa explícita.
 
-## Interface e limite da entrega
+## Interface e atualização REST (8.5.3)
 
-Indicador compartilhado distingue conexão, autenticação, canal autenticado,
-verificação de sessão, interrupção e erro. Não apresenta “dados sincronizados”:
-sincronização REST pertence a 8.5.3. Não infere disponibilidade de máquinas.
+O indicador de transporte continua separado do estado das consultas. A interface
+mostra atualização em andamento, falha parcial, ausência de consultas ativas ou
+consultas concluídas. Cada bloco reflete seu próprio instante; não existe snapshot
+atômico da tela nem inferência de disponibilidade das máquinas no navegador.
 
-As quatro notificações são validadas com IDs internos seguros, UUID, UTC e
-severidade. Nesta parte não são armazenadas, aplicadas às telas ou exibidas
-como avisos. Listas permanecem com atualização manual, indicada na interface.
-Sem buffer, deduplicação, replay ou recomposição automática por REST nesta parte.
-Sem heartbeat, falha física silenciosa pode permanecer aparentemente conectada
-até o transporte sinalizar erro ou o prazo JWT expirar.
+- `FAULT_CONFIRMED`, `FAULT_RECOVERED`, `DEVICE_OFFLINE` e `DEVICE_ONLINE`
+  invalidam consultas REST. Os payloads não incrementam contadores nem alteram
+  registros ou estado operacional localmente.
+- Primeira autenticação e reconexão solicitam todas as consultas ativas. Novas
+  telas fazem seu GET inicial, sem uma segunda consulta só por se registrarem.
+- Rajadas são agrupadas em janelas de 1000 ms. Novas mensagens não adiam
+  indefinidamente a janela. Uma notificação durante um GET deixa outra consulta
+  pendente para depois de sua conclusão. Respostas canceladas não publicam dados.
+- Dashboard atualiza os três blocos. Lista/histórico atualizam a consulta corrente;
+  detalhes de máquina restringem pelo ID; detalhe de evento restringe pelo ID da
+  ocorrência. Eventos de outra máquina não atualizam um detalhe restrito.
+- Filtros, período, página e campos em edição são preservados. O fim do período
+  não avança sozinho: eventos posteriores ao limite não aparecem nessa lista.
+  Cadastro de máquinas/dispositivos continua manual; a atualização automática
+  dos detalhes abrange estado operacional, últimas ocorrências e histórico.
+- O reconhecimento em andamento bloqueia o GET automático daquele detalhe até
+  terminar. Nenhuma notificação repete POST. Consultas de outros blocos podem
+  continuar; a reconciliação continua usando os contratos REST existentes.
+- Consultas com `Resource` mantêm os dados anteriores durante atualização em
+  segundo plano e exibem erro explícito se falhar, com ação para tentar novamente.
+  O painel de detalhe de evento mantém seu fluxo próprio de carregamento/erro.
 
-8.5.3 integrará atualização REST após conexão/reconexão, conciliação de mensagens
-durante consultas e aviso visual de falha. Não foi iniciada nesta entrega.
+São guardados no máximo 500 UUIDs recentes em memória, por sessão/aba. Repetição
+idêntica não gera consulta nem reapresenta um aviso dispensado. Um UUID repetido
+com conteúdo divergente solicita reconciliação REST, sem anunciar outra falha.
+Depois de removido do limite, o UUID pode ser tratado como novo. Não há persistência
+ou garantia de entrega única entre abas, sessões ou recarregamentos.
+
+Uma nova notificação `FAULT_CONFIRMED` apresenta aviso visual com IDs internos,
+horário, severidade, link para a máquina e ação de dispensar. Exibe a última
+notificação recebida, não uma lista completa nem necessariamente a ocorrência
+mais recente por horário. Não afirma que a máquina permanece em falha; consulte
+seu estado na API. O aviso não rouba foco e não gera som/notificação do sistema.
+Mudança de sessão e logout limpam aviso, deduplicação e trabalho agendado.
+
+### Limites
+
+Não há replay ou polling adicional. Reconexão recompõe o estado consultável por
+REST, mas não recupera todos os avisos perdidos. Cor, som, leituras e reconhecimento
+não possuem notificações próprias no contrato atual; continuam dependendo de
+consulta manual, navegação ou outra invalidação pertinente. Reconhecimento na
+própria tela mantém a atualização de lista já existente em 8.5.1.
+
+Sem heartbeat, interrupção silenciosa pode permanecer aparentemente conectada
+até o transporte sinalizar erro ou o prazo JWT expirar. Paginação por offset não
+garante snapshot estável diante de novas inserções. Esses limites do contrato
+existente não são resolvidos por contadores ou regras locais.
 
 ## Organização e validação
 
@@ -88,6 +129,10 @@ durante consultas e aviso visual de falha. Não foi iniciada nesta entrega.
 - `auth/browser.ts`, `main.tsx`, `App.tsx`: integração com o ciclo de vida da sessão.
 - Configuração, Compose, Dockerfile e exemplos: parâmetros públicos obrigatórios.
 - `frontend/tests/realtime-scenarios.mjs`: conexão real e falhas isoladas no Edge.
+- `frontend/src/realtime/updates.ts`: coordenação das consultas, UUIDs e aviso.
+- `dashboard/resource.ts` e `useResource.ts`: atualização em segundo plano.
+- `frontend/tests/updates-scenarios.mjs`: rajadas, reconciliação, reconexão,
+  erro parcial, preservação de página/rascunho/foco e concorrência com reconhecimento.
 
 Na raiz, execute `node frontend/tests/browser-session.mjs` com serviços ativos e
 conta local já configurada. Não imprime frames de autenticação ou tokens. Usa

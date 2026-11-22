@@ -6,6 +6,10 @@ Tela `/dashboard` para ADMIN, OPERATOR e VIEWER ativos, usando a
 
 ## Apresentação e consultas
 
+Complemento posterior: [8.5.3](frontend-realtime.md) adiciona atualização REST por
+notificações e reconexão, preservando filtros/período/página e mantendo o servidor
+como fonte dos contadores e estados. A atualização manual continua disponível.
+
 - Resumo da frota: total, normal, falha, offline, manutenção, desconhecido e
   eventos críticos das últimas 24h. Os contadores vêm da API, sem inferência local.
 - Gráfico de barras com Recharts, incluindo alternativa em tabela de valores.

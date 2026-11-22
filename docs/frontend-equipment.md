@@ -6,6 +6,10 @@ Sem alteração de API, banco, migrations, credenciais ou dependências.
 
 ## Rotas e permissões
 
+Complemento posterior: [8.5.3](frontend-realtime.md) atualiza estado operacional,
+últimas ocorrências e histórico por notificações pertinentes/reconexão. Cadastro
+e formulários não são recarregados automaticamente, preservando rascunhos e foco.
+
 | Rota | Conteúdo | Permissão |
 | --- | --- | --- |
 | `/machines` | Cadastro, busca local, status cadastral, último heartbeat e acesso aos detalhes | ADMIN, OPERATOR, VIEWER |

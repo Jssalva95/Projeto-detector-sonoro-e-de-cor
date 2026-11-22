@@ -26,5 +26,8 @@ export function Result<T>({ state, retry, children }: {
   if (state.status === "loading") return <p className="loading-state" role="status">Carregando dados…</p>;
   if (state.status === "error") return <div className="error-state"><p role="alert">{state.message}</p>
     <button className="secondary" onClick={() => { void retry(); }}>Tentar novamente</button></div>;
-  return <>{children(state.data)}</>;
+  return <>{state.refreshing && <p role="status">Atualizando dados…</p>}
+    {state.refreshError && <div className="error-state"><p role="alert">{state.refreshError} Dados anteriores mantidos; atualização pendente.</p>
+      <button className="secondary" onClick={() => { void retry(); }}>Tentar novamente</button></div>}
+    {children(state.data)}</>;
 }

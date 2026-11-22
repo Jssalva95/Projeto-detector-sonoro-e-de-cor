@@ -12,6 +12,8 @@
 > Na Fase 8.5.2, também são obrigatórios VITE_WS_CONNECT_TIMEOUT_SECONDS,
 > VITE_WS_RECONNECT_DELAY_SECONDS e VITE_WS_MAX_RECONNECT_ATTEMPTS. Valores locais
 > aprovados e execução: [frontend-realtime.md](frontend-realtime.md).
+> Na Fase 8.5.3, VITE_WS_REFRESH_INTERVAL_MS também é obrigatório (1000 ms aprovado
+> localmente). Após configurá-lo, reconstrua/recrie o frontend; o build valida o valor.
 
 ## Escopo e pré-requisitos
 

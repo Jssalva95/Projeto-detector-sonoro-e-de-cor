@@ -79,12 +79,12 @@ function DetailData({ machine, api, admin }: { machine: MachineRecord; api: Equi
   const { controller } = useAuth(), history = useMemo(() => historyApi(controller), [controller]);
   const [revision, setRevision] = useState(0);
   const loadOperational = useCallback((signal: AbortSignal) => api.operational(machine.id, signal), [api, machine.id, revision]);
-  const operational = useResource(loadOperational);
+  const operational = useResource(loadOperational, { machineId: machine.id });
   const loadLatest = useCallback(async (signal: AbortSignal) => {
     const [readings, events] = await Promise.all([history.readings({ machine_id: machine.id, limit: 1 }, signal), history.events({ machine_id: machine.id, limit: 1 }, signal)]);
     return { readings, events };
   }, [history, machine.id]);
-  const latest = useResource(loadLatest);
+  const latest = useResource(loadLatest, { machineId: machine.id });
   return <>
     <section className="panel"><h2>Estado operacional</h2><Result state={operational.state} retry={operational.refresh}>{data => data ? <>
       <StatusBadge status={data.operational_status ?? 'UNKNOWN'} /><p>{reasons[data.reason]}</p>

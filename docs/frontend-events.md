@@ -5,8 +5,10 @@ navegação autenticada, reutilizando os filtros, consultas e tabela de históri
 Não implementa conexão WebSocket, notificações nem atualização automática das
 demais telas; essas partes permanecem para as próximas entregas.
 
-Entrega posterior: [8.5.2](frontend-realtime.md) implementa o canal autenticado;
-a atualização automática das telas permanece para 8.5.3.
+Entregas posteriores: [8.5.2 e 8.5.3](frontend-realtime.md) implementam o canal
+autenticado e a atualização REST. O período/página são preservados, e GET
+automático do detalhe aguarda o reconhecimento em andamento. Reconhecimento
+não possui notificação própria no contrato WebSocket atual.
 
 ## Consulta
 

@@ -51,7 +51,7 @@ export function HistoryTab({ tab, machineId, onSelect, revision = 0 }: {
   const [query, setQuery] = useState<HistoryQuery>({ machine_id: machineId, start_date: initial.start_date, end_date: initial.end_date, offset: 0, limit: PAGE_SIZE });
   const load = useCallback(async (signal: AbortSignal) => tab === 'events' ? { kind: 'events' as const, items: await api.events(query, signal) }
     : { kind: 'readings' as const, items: await api.readings(query, signal) }, [api, tab, query, revision]);
-  const { state, refresh } = useResource(load);
+  const { state, refresh } = useResource(load, { machineId: query.machine_id });
   function submit(event: FormEvent) {
     event.preventDefault();
     try {

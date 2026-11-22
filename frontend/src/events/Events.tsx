@@ -5,6 +5,8 @@ import { HistoryTab } from '../history/History';
 import { localTime, localZone } from '../history/api';
 import { eventsApi } from './api';
 import { canAcknowledge, EventReview } from './review';
+import { useLiveTarget } from '../realtime/context';
+import type { UpdateTarget } from '../realtime/updates';
 
 export function EventDetails({ id, close, changed }: { id: number; close: () => void; changed: () => void }) {
   const { controller, user } = useAuth();
@@ -12,6 +14,10 @@ export function EventDetails({ id, close, changed }: { id: number; close: () => 
   const state = useSyncExternalStore(review.subscribe, review.getSnapshot, review.getSnapshot);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); void review.refresh(); return review.cancel; }, [review]);
+  const target = useMemo<UpdateTarget>(() => ({ refresh: review.refresh, subscribe: review.subscribe,
+    status: () => { const s = review.getSnapshot(); return s.status === 'ready' && s.busy ? 'busy' : s.status; },
+  }), [review]);
+  useLiveTarget(target, { eventId: id });
   return <section className="panel event-detail" aria-labelledby="event-detail-title">
     <div className="section-heading"><h2 id="event-detail-title" tabIndex={-1} ref={heading}>Evento {id}</h2>
       <button className="secondary" onClick={close}>Fechar detalhes</button></div>
@@ -49,7 +55,7 @@ export default function EventsPage() {
   const [selected, setSelected] = useState<number | null>(null), [revision, setRevision] = useState(0);
   const listHeading = useRef<HTMLHeadingElement>(null);
   return <div className="equipment-page"><div><h1>Eventos</h1>
-    <p className="muted">Consulte ocorrências e registre seu reconhecimento. Horários em {localZone()}. Atualização manual.</p></div>
+    <p className="muted">Consulte ocorrências e registre seu reconhecimento. Horários em {localZone()}. O período aplicado é preservado nas atualizações.</p></div>
     {selected !== null && <EventDetails key={selected} id={selected} changed={() => setRevision(v => v + 1)} close={() => {
       setSelected(null); listHeading.current?.focus(); setRevision(v => v + 1);
     }} />}

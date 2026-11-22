@@ -1658,3 +1658,68 @@ avisos não bloqueantes React Router `use client` e Starlette/AnyIO. Não há sc
 lint configurado. Diff revisado sem erros de whitespace; avisos LF/CRLF do Git.
 Alterações sem commit. Atualização REST das telas, reconciliação e avisos visuais
 permanecem para 8.5.3; o indicador atual não afirma sincronização dos dados.
+
+## Fase 8 — etapa 5.3: atualização REST e aviso visual (2026-11-22)
+
+Retomada do trabalho interrompido sobre o commit `5aa51d1` (8.5.2). Implementação
+e validação limitadas a 8.5.3; nenhum backend, schema ou contrato foi modificado.
+Sem dependências novas. Acrescentado o parâmetro público obrigatório
+`VITE_WS_REFRESH_INTERVAL_MS=1000`, aprovado para o ambiente local, sem default.
+
+Comandos executados (npm em `frontend`, demais na raiz):
+
+```powershell
+git status --short
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+docker compose config --quiet
+docker compose build frontend
+docker compose up -d --no-deps --wait frontend
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short tests/test_websocket.py tests/test_websocket_transport.py tests/test_websocket_publication.py tests/test_websocket_integration.py tests/test_browser_auth.py
+node frontend/tests/browser-session.mjs
+docker compose ps
+docker compose exec -T backend python -c "import os, urllib.request; base='http://127.0.0.1:'+os.environ['BACKEND_PORT']; [(print(path, urllib.request.urlopen(base+path).status)) for path in ('/health','/ready','/docs')]"
+git check-ignore .env
+git diff --check
+git diff
+git status --short
+```
+
+Build Windows carregou somente as seis variáveis públicas do frontend no processo,
+sem imprimir credenciais. Resultados:
+
+- **223 testes frontend passaram**, incluindo 24 novos: configuração obrigatória,
+  agrupamento sem adiamento infinito, deduplicação/limite de 500 UUIDs, divergência
+  de UUID, notificações fora de ordem, escopo por máquina/evento, reconexão,
+  mensagens durante GET, corrida com reconhecimento, erro parcial, retry,
+  resposta tardia, cancelamento e limpeza no logout. TypeScript passou.
+- **108 testes backend passaram** nas cinco suítes indicadas. Banco de teste e
+  transporte isolados; a suíte backend completa não foi repetida nesta entrega.
+- Builds Windows e Docker passaram (483 módulos). Aviso conhecido React Router
+  `use client` não bloqueante; backend mantém aviso Starlette/AnyIO.
+- Frontend reconstruído/recriado e healthy; backend/PostgreSQL healthy.
+  `/health`, `/ready` e `/docs` retornaram 200. `.env` continua ignorado.
+- Roteiro completo no Edge passou: sessão/F5/renovação/CSRF/logout entre abas,
+  dashboard, máquinas, histórico, eventos e transporte WebSocket real.
+- Novo roteiro `updates-scenarios.mjs` confirmou REST como fonte dos contadores,
+  uma consulta por rajada, descarte de repetição após dispensar aviso, nova consulta
+  após notificação durante GET, retenção de valores em erro parcial e recuperação.
+  Também confirmou GET após reconexão, período/página preservados, espera pelo
+  POST de reconhecimento, escopo por máquina e formulário/foco preservados.
+- Fixtures REST/WS existem somente no navegador isolado; mutações simuladas não
+  chegam ao banco. Nenhum evento foi ingerido nem alerta real enviado. Transporte
+  e sessão reais foram validados pelo roteiro existente e pelos testes backend.
+- Capturas `updates-fault-mobile.png` (390x844) e
+  `updates-machine-draft-desktop.png` (1280x800) em `.tools/` foram inspecionadas.
+  Não houve overflow horizontal no cenário móvel. Isso não constitui auditoria
+  completa de acessibilidade ou teste de todos os navegadores.
+
+Diff revisado; sem erro de whitespace, apenas avisos LF/CRLF do Git. Não existe
+script lint configurado. Alterações sem commit; nenhuma etapa seguinte iniciada.
+
+Limites de aceite: não há replay, snapshot atômico entre blocos nem eventos WS
+para cor/som/leituras/reconhecimento. Um período fixo continua fixo. Aviso visual
+representa a última notificação recebida, não o estado operacional atual. Não foi
+executado fluxo de hardware; a validação física permanece separada. Contrato e
+comportamento detalhados em [frontend-realtime.md](frontend-realtime.md).

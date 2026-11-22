@@ -1,5 +1,6 @@
 import { createApiClient } from "../api/client";
-import { readPublicConfig, readSocketConfig } from "../config";
+import { readPublicConfig, readSocketConfig, readRefreshInterval } from "../config";
+import { LiveUpdates } from "../realtime/updates";
 import { EventsConnection } from "../realtime/connection";
 import { SessionController, type SessionPlatform } from "./session";
 import { browserAuth } from "./transport";
@@ -7,6 +8,7 @@ import { browserAuth } from "./transport";
 export function createBrowserSession() {
   const config = readPublicConfig(import.meta.env);
   const socketConfig = readSocketConfig(import.meta.env);
+  const updates = new LiveUpdates(readRefreshInterval(import.meta.env));
   const apiUrl = new URL(config.apiBaseUrl);
   if (apiUrl.hostname !== window.location.hostname || apiUrl.protocol !== window.location.protocol) {
     throw new Error("Frontend and API require matching scheme and hostname");
@@ -30,6 +32,6 @@ export function createBrowserSession() {
   if (channel) channel.onmessage = message => {
     if (message.data === "login" || message.data === "logout") controller.externalChange(message.data);
   };
-  const connection = new EventsConnection(controller, config.websocketUrl, socketConfig);
+  const connection = new EventsConnection(controller, config.websocketUrl, socketConfig, undefined, updates);
   return { controller, connection, dispose: () => { connection.stop(); channel?.close(); } };
 }

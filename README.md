@@ -4,6 +4,14 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 5.3: atualização das telas e aviso de falha.** Notificações
+> solicitam consultas REST agrupadas, com deduplicação, reconciliação após reconexão
+> e preservação de filtros, página e formulários:
+> [docs/frontend-realtime.md](docs/frontend-realtime.md).
+> Validação: 223 testes frontend, 108 testes backend direcionados, builds
+> Windows/Docker e roteiro no Edge aprovados. Contadores e estados continuam
+> definidos pela API; limites de entrega/replay estão documentados.
+
 > **Fase 8 — etapa 5.2: conexão WebSocket autenticada.** Um canal por aba,
 > autenticação integrada à sessão, reconexões limitadas e encerramento no logout:
 > [docs/frontend-realtime.md](docs/frontend-realtime.md).

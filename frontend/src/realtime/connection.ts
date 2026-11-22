@@ -1,6 +1,7 @@
 import type { SessionController } from '../auth/session';
 import type { SocketConfig } from '../config';
 import { decodeSocketMessage } from './protocol';
+import type { LiveUpdates } from './updates';
 
 export type EventSocket = Pick<WebSocket, 'readyState' | 'send' | 'close' | 'onopen' | 'onmessage' | 'onerror' | 'onclose'>;
 export interface ConnectionState {
@@ -23,7 +24,7 @@ export class EventsConnection {
   private generation = 0;
   private attempts = 0;
   constructor(private session: Session, private url: string, private config: SocketConfig,
-    private create: (url: string) => EventSocket = url => new WebSocket(url)) {}
+    private create: (url: string) => EventSocket = url => new WebSocket(url), readonly updates?: LiveUpdates) {}
   getSnapshot = () => this.state;
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   private publish(status: ConnectionState['status'], message: string) {
@@ -31,6 +32,7 @@ export class EventsConnection {
   }
   private clearTimer() { if (this.timer !== null) clearTimeout(this.timer); this.timer = null; }
   private release() {
+    this.updates?.disconnected();
     ++this.generation; this.clearTimer(); this.abort?.abort(); this.abort = null;
     const socket = this.socket; this.socket = null;
     if (socket) {
@@ -44,6 +46,7 @@ export class EventsConnection {
     this.unsubscribe = this.session.subscribe(this.sessionChanged); this.sessionChanged();
   };
   stop = () => {
+    this.updates?.reset();
     this.unsubscribe?.(); this.unsubscribe = null; this.identity = null;
     this.release(); this.attempts = 0; this.publish('idle', idle.message);
   };
@@ -51,6 +54,7 @@ export class EventsConnection {
     const s = this.session.getSnapshot();
     const identity = s.status === 'authenticated' && s.user ? `${s.user.id}:${s.user.role}` : null;
     if (identity === this.identity) return;
+    this.updates?.reset();
     this.release(); this.identity = identity; this.attempts = 0;
     if (identity) this.connect(); else this.publish('idle', idle.message);
   };
@@ -117,8 +121,9 @@ export class EventsConnection {
           };
           this.publish('authenticated', 'Canal de eventos autenticado.');
           expire();
+          if (this.active(generation)) this.updates?.authenticated();
         } else if (data.type === 'authenticated') throw new Error();
-        // 8.5.2 validates the transport only. REST refresh/notifications belong to 8.5.3.
+        else this.updates?.receive(data);
       } catch { this.fail('Resposta incompatível no canal de eventos. Reconexão automática interrompida.', true); }
     };
     // Browsers intentionally hide handshake HTTP status. Do not guess 403 from a generic error.

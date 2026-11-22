@@ -11,7 +11,7 @@ type DashboardApi = ReturnType<typeof dashboardApi>;
 
 function SummaryPanel({ api, revision }: { api: DashboardApi; revision: number }) {
   const load = useCallback((signal: AbortSignal) => api.summary(signal), [api, revision]);
-  const { state, refresh } = useResource(load);
+  const { state, refresh } = useResource(load, {});
   return <section aria-labelledby="summary-title" className="dashboard-summary">
     <h2 id="summary-title">Resumo operacional</h2>
     <Result state={state} retry={refresh}>{data => <>
@@ -37,7 +37,7 @@ function PeriodPanel({ api, revision }: { api: DashboardApi; revision: number })
   const [bucket, setBucket] = useState<Bucket>(query.bucket);
   const [error, setError] = useState("");
   const load = useCallback((signal: AbortSignal) => api.period(query, signal), [api, query, revision]);
-  const { state, refresh } = useResource(load);
+  const { state, refresh } = useResource(load, {});
   function submit(event: FormEvent) {
     event.preventDefault();
     try { setQuery(periodQuery(start, end, bucket)); setError(""); }
@@ -77,7 +77,7 @@ function PeriodPanel({ api, revision }: { api: DashboardApi; revision: number })
 function MachinesPanel({ api, revision }: { api: DashboardApi; revision: number }) {
   const [query, setQuery] = useState<MachineQuery>({ status: "", offset: 0 });
   const load = useCallback((signal: AbortSignal) => api.machines(query, signal), [api, query, revision]);
-  const { state, refresh } = useResource(load);
+  const { state, refresh } = useResource(load, {});
   return <section className="panel dashboard-panel" aria-labelledby="machines-title">
     <div className="section-heading"><div><h2 id="machines-title">Estado das máquinas</h2>
       <p className="muted">Estado calculado pelo servidor a partir das evidências disponíveis.</p></div>
@@ -121,6 +121,6 @@ export default function Dashboard() {
     <SummaryPanel api={api} revision={revision} />
     <PeriodPanel api={api} revision={revision} />
     <MachinesPanel api={api} revision={revision} />
-    <p className="muted dashboard-footnote">Atualização manual. Cada bloco informa o horário da própria consulta; resultados podem refletir momentos diferentes.</p>
+    <p className="muted dashboard-footnote">Eventos de falha e disponibilidade solicitam novas consultas. Cada bloco informa o horário da própria consulta; resultados podem refletir momentos diferentes. O período aplicado é preservado.</p>
   </div>;
 }

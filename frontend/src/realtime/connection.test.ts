@@ -3,6 +3,7 @@ import type { SessionState } from '../auth/session';
 import { readSocketConfig } from '../config';
 import { EventsConnection, type EventSocket } from './connection';
 import { decodeSocketMessage } from './protocol';
+import { LiveUpdates } from './updates';
 
 const config = { connectTimeoutMs: 15000, reconnectDelayMs: 5000, maxReconnectAttempts: 5 };
 const publicEnv = { VITE_WS_CONNECT_TIMEOUT_SECONDS: '15', VITE_WS_RECONNECT_DELAY_SECONDS: '5', VITE_WS_MAX_RECONNECT_ATTEMPTS: '5' };
@@ -19,7 +20,7 @@ class Socket implements EventSocket {
   confirm() { this.message(JSON.stringify({ type: 'authenticated', expires_at: new Date(Date.now() + 60000).toISOString() })); }
   disconnect(code: number) { this.readyState = 3; this.onclose?.call(this as unknown as WebSocket, { code } as CloseEvent); }
 }
-function fixture(authenticated = true) {
+function fixture(authenticated = true, updates?: LiveUpdates) {
   let state: SessionState = authenticated ? { status: 'authenticated', user } : { status: 'anonymous', user: null };
   const listeners = new Set<() => void>();
   const session = { getSnapshot: () => state, subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
@@ -27,7 +28,7 @@ function fixture(authenticated = true) {
       if (!signal.aborted) socket.send('isolated authentication');
     }) };
   const sockets: Socket[] = []; const create = vi.fn((_url: string) => { const socket = new Socket(); sockets.push(socket); return socket; });
-  const connection = new EventsConnection(session, url, config, create);
+  const connection = new EventsConnection(session, url, config, create, updates);
   const change = (next: SessionState) => { state = next; listeners.forEach(fn => fn()); };
   return { session, sockets, connection, create, change };
 }
@@ -54,6 +55,21 @@ test('waits for authenticated reply, receives allowed notifications without chan
   expect(f.connection.getSnapshot().status).toBe('authenticating'); expect(socket.send).toHaveBeenCalledTimes(1);
   socket.confirm(); expect(f.connection.getSnapshot().status).toBe('authenticated');
   const state = f.connection.getSnapshot(); socket.message(JSON.stringify(notice)); expect(f.connection.getSnapshot()).toBe(state);
+});
+
+test('authenticated transport drives REST updates and logout clears queued notices and fault state', async () => {
+  const updates = new LiveUpdates(1000), f = fixture(true, updates);
+  const refresh = vi.fn(async () => {});
+  updates.register({ refresh, status: () => 'ready', subscribe: () => () => {} }, {});
+  f.connection.start(); f.sockets[0].open(); await Promise.resolve();
+  expect(refresh).not.toHaveBeenCalled(); f.sockets[0].confirm(); await vi.advanceTimersByTimeAsync(0);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  f.sockets[0].message(JSON.stringify(notice)); await vi.advanceTimersByTimeAsync(1000);
+  expect(refresh).toHaveBeenCalledTimes(2); expect(updates.getSnapshot().fault).toEqual(notice);
+  f.sockets[0].message(JSON.stringify({ ...notice, uuid: '00000000-0000-0000-0000-000000000002' }));
+  f.change({ status: 'anonymous', user: null }); await vi.advanceTimersByTimeAsync(1000);
+  expect(refresh).toHaveBeenCalledTimes(2); expect(updates.getSnapshot()).toEqual({status:'offline',fault:null});
+  expect(vi.getTimerCount()).toBe(0);
 });
 test.each([false, true])('logout tears down socket/timers before or after authentication: %s', async confirmed => {
   const f = fixture(); f.connection.start(); f.sockets[0].open(); if (confirmed) f.sockets[0].confirm();

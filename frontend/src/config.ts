@@ -8,6 +8,12 @@ export interface SocketConfig {
   reconnectDelayMs: number;
   maxReconnectAttempts: number;
 }
+export function readRefreshInterval(env: Record<string, unknown>): number {
+  const value = env.VITE_WS_REFRESH_INTERVAL_MS;
+  const n = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(n) || n <= 0 || n > 2_147_483_647) throw new Error('Configure VITE_WS_REFRESH_INTERVAL_MS como inteiro positivo válido.');
+  return n;
+}
 export function readSocketConfig(env: Record<string, unknown>): SocketConfig {
   const positive = (key: string, scale: number) => {
     const value = env[key];
