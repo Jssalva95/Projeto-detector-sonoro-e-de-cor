@@ -1,4 +1,4 @@
-# Fase 8 — etapa 6.1: destinatários de alertas
+# Fase 8 — etapas 6.1 e 6.2: destinatários e tentativas de envio
 
 Tela `/alerts` para ADMIN ativo, sobre os endpoints existentes de
 [administração de alertas](alert-administration.md). Reutiliza a sessão, o cliente
@@ -73,5 +73,78 @@ Resultados e comandos em [testing.md](testing.md). O roteiro de navegador usa
 GET real com a conta configurada e intercepta todas as gravações de destinatários
 em memória. Não cria destinatários reais nem inicia workers/envia mensagens.
 
-Consulta de tentativas e solicitação de testes pertencem à 8.6.2. `/settings`
-pertence à 8.6.3. Essas partes não foram antecipadas.
+## 8.6.2 — Alertas reais e testes
+
+`/alerts` tem seções separadas: Destinatários, Alertas reais e Testes de envio.
+Todas permanecem exclusivas de ADMIN. Trocar de seção inicia seus filtros padrão;
+atualização manual e abertura/fechamento dos detalhes preservam a consulta atual.
+
+- Alertas reais: GET `/api/v1/alerts`, filtros event_id, recipient_id,
+  machine_id histórico, channel e status. Detalhes por ID em `/alerts/{id}`.
+- Testes: GET `/api/v1/alert-tests`, filtros recipient_id/status. Detalhes por ID
+  em `/alert-tests/{id}`. Não mistura IDs ou resultados das duas tabelas.
+- Páginas de 50 registros com total/limit/offset do servidor. IDs seguros,
+  timestamps UTC apresentados no fuso local e campos nullable preservados.
+- Sem polling novo nem inscrição WebSocket: use Atualizar tentativas ou Atualizar
+  tentativa. Respostas antigas são canceladas; vazio, erro e resposta inválida
+  são estados distintos.
+- `PENDING` sem marcador significa aguardando processamento. Com marcador,
+  significa iniciado e sem resultado confirmado, podendo requerer verificação
+  operacional. Não há botão de retry/reconciliação na web.
+- `SENT` significa aceitação pelo provedor, nunca confirmação na caixa de entrada.
+  `FAILED` apresenta falha registrada. Mensagens desconhecidas são convertidas
+  em `delivery_unconfirmed`, sem exibir resposta bruta de SMTP/Telegram.
+
+### Confirmação e processamento
+
+Solicitar teste fica disponível para destinatários ativos EMAIL/TELEGRAM. Antes
+da confirmação, um GET atualiza o cadastro e a tela mostra nome, ID, canal e
+destino. Confirmar autoriza um envio externo pelo worker. Cancelar não faz POST.
+O servidor revalida elegibilidade, configuração, concorrência e cooldown.
+A identidade ainda pode mudar entre a consulta e o POST: a API usa o cadastro
+no momento de criar a tentativa, conforme o contrato existente, sem acrescentar
+snapshot/versão ao corpo HTTP. Alterações posteriores ficam protegidas pelo histórico.
+
+POST envia somente UUID, gerado por `crypto.randomUUID()`. A resposta precisa
+corresponder ao mesmo UUID, destinatário e usuário; discrepância é resultado
+incerto. 202/200 confirmam registro/replay, não conclusão do envio. A consulta
+posterior apresenta o estado da tentativa. Assunto fixo de email:
+**Machine Monitor — teste de envio**. Nada é enviado diretamente pelo navegador.
+
+### UUID, navegação e F5
+
+Antes do POST, uma referência é persistida em `sessionStorage`, na chave
+`machine-monitor-alert-request:<ID interno do usuário>`. Contém somente UUID,
+ID do destinatário, fase de confirmação e prazo `retryAt`. Não contém tokens,
+destino, nome, assunto, mensagem ou configurações. Permite um pedido não resolvido
+por usuário/aba, sem bloquear consultas ou administração de destinatários.
+
+- Navegação/F5 restaura a referência e nunca dispara POST automaticamente.
+- Após perda de resposta, Retomar pedido original repete explicitamente o mesmo
+  UUID. Pode criar o pedido original caso ele não tenha chegado ao servidor.
+  Se já persistiu, o backend devolve a tentativa existente, inclusive FAILED/SENT.
+- Uma resposta perdida anterior impede descartar a referência só porque uma
+  retomada posterior retornou 4xx. Não se gera UUID substituto automaticamente.
+- Recusa definitiva de um pedido sem incerteza anterior pode ser encerrada por
+  ação explícita. Depois, outra solicitação exige nova confirmação.
+- `429` respeita Retry-After no botão e persiste o prazo para F5. Contador é local,
+  não altera cooldown; o servidor continua autoritativo. Não há tentativa automática
+  ao zerar. Falha de configuração/5xx mantém a referência conservadoramente.
+- Sucesso remove a referência; dados de resultado permanecem só na memória da
+  tela e no histórico do servidor. Após F5, consulte Testes de envio.
+- Logout não expõe a referência na UI de outro usuário. Ela permanece vinculada
+  ao ID para retomada do mesmo usuário nesta aba. Encerrar a aba/limpar armazenamento
+  pode perdê-la; consulte o histórico antes de repetir manualmente um pedido.
+- Armazenamento indisponível/corrompido bloqueia novos testes nessa aba, sem fallback
+  que perderia idempotência. Uma resposta tardia não sobrescreve referência mais nova.
+
+Não há garantia de exactly-once entre abas, nem de entrega externa. Nenhum worker
+é iniciado pela interface. `PENDING` não comprova worker ativo; habilitar o perfil
+alerts pode processar testes **e** alertas reais, conforme [alert-tests.md](alert-tests.md).
+
+Implementação: `attempts.ts` (contratos/API), `AttemptViews.tsx` (consulta),
+`test-request.ts` (pedido persistente) e `TestSend.tsx` (confirmação/retomada).
+Testes em `attempts.test.ts` e `frontend/tests/attempts-scenarios.mjs`.
+Gravações e respostas de provedor são simuladas nos roteiros, sem envio real.
+
+`/settings` pertence à 8.6.3 e não foi implementado nesta entrega.

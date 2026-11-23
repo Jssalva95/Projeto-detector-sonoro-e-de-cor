@@ -87,6 +87,9 @@ td small, th small { display: block; color: var(--muted); font-weight: 400; marg
 .connection-status p { margin: .35rem 0; }
 .fault-notice { border: 1px solid var(--fault); border-left: 4px solid var(--fault); background: var(--fault-bg); color: var(--fault); padding: 1rem; margin-top: .75rem; border-radius: .35rem; }
 .equipment-page > *, .history-panel { min-width: 0; }
+.alert-sections { flex-direction: row; flex-wrap: wrap; padding: 0; border: 0; background: transparent; }
+.attempts-list .period-filters > label { flex: 1 1 10rem; min-width: 0; }
+.test-request { overflow-wrap: anywhere; }
 .equipment-page h1 { overflow-wrap: anywhere; }
 .equipment-page h2, .equipment-page h3 { margin-top: 0; }
 .form-grid, .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }

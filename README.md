@@ -4,6 +4,13 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 6.2: tentativas e testes de envio.** Consultas separadas de
+> alertas reais e testes, com filtros, detalhes e confirmação explícita de envio:
+> [docs/frontend-alerts.md](docs/frontend-alerts.md).
+> Pedidos incertos preservam UUID por usuário/aba no F5; retomada e cooldown não
+> geram reenvio automático. Validação: 269 testes frontend, 188 testes backend
+> direcionados, builds Windows/Docker e roteiro no Edge aprovados, sem envio real.
+
 > **Fase 8 — etapa 6.1: administração de destinatários.** Tela `/alerts` para ADMIN,
 > com filtros, paginação, cadastro EMAIL/TELEGRAM, edição parcial e ativação/desativação:
 > [docs/frontend-alerts.md](docs/frontend-alerts.md).

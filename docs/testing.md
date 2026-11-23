@@ -1784,3 +1784,75 @@ Sem envio externo, novos destinatários reais ou inicialização de workers. Os 
 conhecidos React Router `use client`, Starlette/AnyIO e LF/CRLF não bloquearam os
 checks; não existe script lint configurado. Diff revisado sem erro de whitespace.
 Alterações sem commit. 8.6.2 e 8.6.3 não foram iniciadas.
+
+## Fase 8 — etapa 6.2: consultas e testes de envio (2026-11-22)
+
+Base `f4ff6bf` (8.6.1), commit conferido e árvore inicialmente limpa. Acrescentadas
+seções separadas de alertas reais e testes, confirmação de envio e referência
+persistente do pedido por usuário/aba. Contratos em [frontend-alerts.md](frontend-alerts.md).
+Backend, migrations, dependências, credenciais e `.env` não foram modificados.
+
+Comandos executados (npm em `frontend`, demais na raiz):
+
+```powershell
+git status --short
+git log -2 --oneline
+git show --check HEAD
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+docker compose config --quiet
+docker compose build frontend
+docker compose up -d --no-deps --wait frontend
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short tests/test_alert_tests_api.py tests/test_alert_tests_delivery.py tests/test_alert_admin_api.py
+node frontend/tests/browser-session.mjs
+docker compose ps
+docker compose exec -T backend python -c "import os, urllib.request; base='http://127.0.0.1:'+os.environ['BACKEND_PORT']; [(print(path, urllib.request.urlopen(base+path).status)) for path in ('/health','/ready','/docs')]"
+git diff --check
+git diff
+git status --short
+```
+
+Resultados:
+
+- **269 testes frontend passaram**, incluindo 24 novos: persistir antes do POST,
+  bloqueio de clique duplo, restauração sem I/O, replay do mesmo UUID, isolamento
+  de destinatário, recusa definitiva versus incerteza anterior, Retry-After/F5,
+  armazenamento ausente/corrompido, resposta tardia e proteção de referência nova.
+  Também validam schemas, IDs seguros, canais, filtros, mensagens sanitizadas e
+  correspondência do UUID/destinatário/solicitante na resposta do POST.
+- **188 testes backend passaram** nas três suítes indicadas, com PostgreSQL isolado
+  e providers simulados. API administrativa, idempotência/cooldown, autorização e
+  processamento foram verificados. Suíte backend completa não foi repetida.
+- TypeScript passou. Houve erro de tipagem de mocks no primeiro typecheck, corrigido
+  sem alterar assertions. Builds Windows e Docker passaram com 489 módulos.
+  Build nativo carregou apenas as seis variáveis públicas VITE necessárias.
+- O roteiro completo no Edge passou na execução final. Duas execuções anteriores
+  encontraram esperas incompletas nos roteiros de 8.5: navegação para eventos ainda
+  em andamento e atualização do detalhe após troca de role/reautenticação WS.
+  As esperas passaram a exigir a tela/dados e o ciclo de atualização correspondentes;
+  nenhuma verificação funcional foi removida e o código desses fluxos não foi alterado.
+- GETs reais de `/alerts` e `/alert-tests` passaram antes das fixtures. No cenário
+  isolado, cancelar confirmação não fez POST. Resposta perdida após criação, F5 e
+  retomada explícita geraram dois POSTs com o mesmo UUID e uma única tentativa.
+  F5 não enviou automaticamente. Payload continha somente UUID e o marcador local
+  somente recipientId/uuid/phase/retryAt, sem credenciais ou destino.
+- Cooldown bloqueou tentativa antecipada e a retomada posterior conservou UUID.
+  Clique duplo gerou um único pedido. Listas, paginação/filtros, detalhes, erro,
+  resposta inválida e aceitação pelo provedor foram verificados. Todos os POSTs
+  desse cenário foram interceptados em memória; nenhum teste real foi enfileirado.
+- Regressões de destinatários, equipamentos, eventos, dashboard, WebSocket, sessão,
+  F5/renovação, CSRF e logout entre abas também passaram no roteiro final.
+- Capturas `.tools/test-confirm-desktop.png` (1280x800) e
+  `.tools/test-result-mobile.png` (390x844) inspecionadas; foco e quebra do UUID
+  preservados, sem overflow horizontal no cenário móvel. Não é auditoria completa
+  de acessibilidade nem validação de todos os navegadores.
+- Frontend atualizado healthy; backend/PostgreSQL healthy. `/health`, `/ready`,
+  `/docs`: 200. Diff revisado, sem erro de whitespace. Avisos conhecidos React Router
+  `use client`, Starlette/AnyIO e LF/CRLF permanecem não bloqueantes; sem script lint.
+
+Sem envio externo nem inicialização de workers. Aceitação do provedor não comprova
+entrega, e marcador PENDING iniciado não autoriza retry pela web. Encerrar aba ou
+limpar armazenamento pode perder a referência: consultar histórico antes de repetir.
+Nenhuma garantia exactly-once externa foi acrescentada. Alterações sem commit;
+8.6.3 não foi iniciada.

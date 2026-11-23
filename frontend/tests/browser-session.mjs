@@ -10,6 +10,7 @@ import { verifyEvents } from './events-scenarios.mjs';
 import { verifyRealtime } from './realtime-scenarios.mjs';
 import { verifyUpdates } from './updates-scenarios.mjs';
 import { verifyRecipients } from './recipients-scenarios.mjs';
+import { verifyAttempts } from './attempts-scenarios.mjs';
 
 const env = {};
 for (const line of (await readFile('.env', 'utf8')).split(/\r?\n/)) {
@@ -123,6 +124,7 @@ try {
   await verifyRealtime({ evaluate, until, command, capture, reload });
   await verifyUpdates({ evaluate, until, command, capture, reload });
   await verifyRecipients({ evaluate, until, command, capture, reload });
+  await verifyAttempts({ evaluate, until, command, capture, reload });
   // Temporary connectivity loss must not clear the browser's credentials.
   await command('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await evaluate("window.dispatchEvent(new Event('focus'))");

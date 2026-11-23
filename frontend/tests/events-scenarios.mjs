@@ -91,6 +91,8 @@ export async function verifyEvents({ evaluate, until, command, capture, reload }
     await until("document.querySelector('.event-detail').textContent.includes('somente consulta')");
     assert.ok(await evaluate("!Array.from(document.querySelectorAll('.event-detail button')).some(b=>b.textContent==='Reconhecer evento')"));
     await evaluate("window.__eventsRole='OPERATOR'; window.dispatchEvent(new Event('focus'))");
+    // Role changes reauthenticate WS and refresh the detail before it can be used.
+    await until("document.querySelector('.connection-status [role=status]')?.textContent==='Canal de eventos autenticado.' && document.querySelector('.sync-status')?.textContent.startsWith('Consultas ativas atualizadas')");
     await until("Array.from(document.querySelectorAll('.event-detail button')).some(b=>b.textContent==='Reconhecer evento')");
     await click('Reconhecer evento'); await until("document.querySelector('.event-detail').textContent.includes('Reconhecimento confirmado')");
     await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

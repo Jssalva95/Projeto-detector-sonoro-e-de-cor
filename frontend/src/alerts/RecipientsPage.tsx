@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useAuth } from '../auth/context';
 import { Result } from '../dashboard/components';
 import { useResource } from '../dashboard/useResource';
 import { useMutation } from '../equipment/mutation';
 import { localTime } from '../history/api';
+import { AttemptsList } from './AttemptViews';
+import { TestSend } from './TestSend';
+import { attemptsApi } from './attempts';
+import { TestRequest, requestStore } from './test-request';
 import { channels, recipientError, recipientPayload, recipientsApi, supported,
   type Channel, type Recipient, type RecipientData, type RecipientQuery, type RecipientsApi } from './recipients';
 
@@ -54,9 +58,24 @@ function RecipientEditor({ id, api, close, saved }: { id: number; api: Recipient
 export default function RecipientsPage() {
   const { user } = useAuth();
   if (user?.role !== 'ADMIN') return <section className="panel"><h1>Acesso restrito</h1><p>A administração de alertas está disponível somente para administradores.</p></section>;
-  return <Recipients key={user.id} />;
+  return <AlertWorkspace key={user.id} userId={user.id} />;
 }
-function Recipients() {
+function AlertWorkspace({ userId }: { userId: number }) {
+  const { controller } = useAuth();
+  const flow = useMemo(() => new TestRequest(requestStore(userId), (recipientId, uuid) => attemptsApi(controller).createTest(recipientId, uuid, userId)), [controller, userId]);
+  const request = useSyncExternalStore(flow.subscribe, flow.getSnapshot, flow.getSnapshot);
+  const [tab, setTab] = useState<'recipients' | 'alerts' | 'tests'>('recipients'), [selected, setSelected] = useState<number | null>(null);
+  return <div className="equipment-page">
+    <nav className="actions alert-sections" aria-label="Seções de alertas">
+      {([['recipients','Destinatários'],['alerts','Alertas reais'],['tests','Testes de envio']] as const).map(([key,label]) =>
+        <button key={key} className={tab === key ? '' : 'secondary'} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
+    </nav>
+    <TestSend flow={flow} selected={selected} cancel={() => setSelected(null)} />
+    {tab === 'recipients' ? <Recipients testDisabled={request.busy || request.blocked || request.marker !== null || selected !== null && !request.result}
+      onTest={id => { flow.prepare();setSelected(id); }} /> : <><h1>{tab === 'alerts' ? 'Alertas reais' : 'Testes de envio'}</h1><AttemptsList key={tab} kind={tab} /></>}
+  </div>;
+}
+function Recipients({ onTest, testDisabled }: { onTest: (id: number) => void; testDisabled: boolean }) {
   const { controller } = useAuth(), api = useMemo(() => recipientsApi(controller), [controller]);
   const [query, setQuery] = useState<RecipientQuery>({ offset: 0 }), [editor, setEditor] = useState<number | 'new' | null>(null);
   const [message, setMessage] = useState(''); const title = useRef<HTMLHeadingElement>(null);
@@ -85,7 +104,9 @@ function Recipients() {
             <tbody>{page.items.map(recipient => <tr key={recipient.id}><th scope="row" className="preserve-text">{recipient.name}<small>ID {recipient.id}</small></th>
               <td className="preserve-text">{recipient.channel}{!supported(recipient.channel) && ' (legado)'}<small>{recipient.destination}</small></td>
               <td>{recipient.is_active ? 'Ativo' : 'Inativo'}</td><td>{localTime(recipient.updated_at)}</td>
-              <td><button className="secondary" disabled={editor !== null} onClick={() => { setMessage(''); setEditor(recipient.id); }}>Gerenciar destinatário {recipient.id}</button></td></tr>)}</tbody>
+              <td><div className="actions"><button className="secondary" disabled={editor !== null} onClick={() => { setMessage(''); setEditor(recipient.id); }}>Gerenciar destinatário {recipient.id}</button>
+                {recipient.is_active && supported(recipient.channel) && <button className="secondary" disabled={editor !== null || testDisabled} onClick={() => onTest(recipient.id)}>Solicitar teste {recipient.id}</button>}
+              </div></td></tr>)}</tbody>
           </table></div>}
         <div className="pagination"><button className="secondary" disabled={page.offset === 0} onClick={() => setQuery({ ...query, offset: Math.max(0, page.offset - page.limit) })}>Anterior</button>
           <p>Página {Math.floor(page.offset / page.limit) + 1} · até {page.limit} registros por página</p>

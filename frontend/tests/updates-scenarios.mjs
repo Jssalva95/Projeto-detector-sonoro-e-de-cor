@@ -85,6 +85,7 @@ export async function verifyUpdates({ evaluate, until, command, capture, reload 
     await evaluate('window.scrollTo(0,0)');assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));await capture('updates-fault-mobile');
     await command('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
     await evaluate("document.querySelector('nav a[href=\"/events\"]').click()");await until(settled);
+    await until("location.pathname==='/events' && document.querySelectorAll('.history-table tbody tr').length===50");
     await click('Próxima');await until("document.querySelectorAll('.history-table tbody tr').length===1");
     const query=await evaluate("window.__live.calls.filter(c=>c.path==='/api/v1/events').at(-1).query");
     const beforeEvents=await count('events');await evaluate('window.__live.emit(6)');await until(`window.__live.calls.filter(c=>c.path==='/api/v1/events').length>${beforeEvents}`);await until(settled);
