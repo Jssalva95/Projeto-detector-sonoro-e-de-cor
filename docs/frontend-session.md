@@ -91,3 +91,7 @@ com testes de permissões, resultado incerto e gravações interceptadas no nave
 A etapa 8.5.2 integra [conexão WebSocket autenticada](frontend-realtime.md) à
 sessão. O envio inicial usa access da memória sem expor um getter à interface.
 As durações, cookies e contratos REST permanecem iguais.
+
+A etapa 8.6.3 acrescenta [configurações](frontend-settings.md). `/session` permanece
+disponível e compartilha a apresentação de nome/email/perfil com a nova tela.
+Não houve alteração nos prazos de sessão nem no armazenamento dos tokens.

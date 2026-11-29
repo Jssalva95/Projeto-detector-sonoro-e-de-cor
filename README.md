@@ -4,6 +4,13 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 8 — etapa 6.3: configurações e revisão integrada.** Consulta da própria
+> conta para todos os perfis e parâmetros operacionais somente para ADMIN:
+> [docs/frontend-settings.md](docs/frontend-settings.md).
+> Tela somente leitura, com erros independentes por painel e apresentação da conta
+> compartilhada com `/session`. Validação: 290 testes frontend, 856 testes backend,
+> builds Windows/Docker e roteiro completo no Edge aprovados, sem envio real.
+
 > **Fase 8 — etapa 6.2: tentativas e testes de envio.** Consultas separadas de
 > alertas reais e testes, com filtros, detalhes e confirmação explícita de envio:
 > [docs/frontend-alerts.md](docs/frontend-alerts.md).

@@ -1856,3 +1856,72 @@ entrega, e marcador PENDING iniciado não autoriza retry pela web. Encerrar aba 
 limpar armazenamento pode perder a referência: consultar histórico antes de repetir.
 Nenhuma garantia exactly-once externa foi acrescentada. Alterações sem commit;
 8.6.3 não foi iniciada.
+
+## Fase 8.6.3 — configurações e revisão integrada (2026-11-28)
+
+Revisão do trabalho interrompido, baseado no commit `7b64aeb` da 8.6.2.
+Tela `/settings`, contratos de leitura, componente compartilhado de conta e
+roteiro de navegador estavam presentes, ainda sem commit. Escopo e limites em
+[frontend-settings.md](frontend-settings.md).
+
+Comandos executados nesta verificação:
+
+```powershell
+# Em frontend/; build com as seis variáveis públicas VITE existentes no .env,
+# carregadas apenas no processo, sem imprimir ou alterar credenciais.
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+node --check tests/settings-scenarios.mjs
+
+# Na raiz do repositório
+docker compose build frontend
+docker compose ps -a
+docker compose ps
+docker compose run --rm -T --no-deps -v "./backend:/app:ro" backend python -m pytest -q -p no:cacheprovider --tb=short
+node frontend/tests/browser-session.mjs
+docker compose exec -T backend python -c "import os, urllib.request; base='http://127.0.0.1:'+os.environ['BACKEND_PORT']; [(print(path, urllib.request.urlopen(base+path).status)) for path in ('/health','/ready','/docs')]"
+git show --check --oneline HEAD
+git diff --check
+git diff
+git status --short
+```
+
+Resultados:
+
+- **290 testes frontend passaram**, incluindo 21 de configurações: campos
+  permitidos, zero/fração/null, números inválidos, identidade da conta, GET
+  autenticado, erros 403/503, perfis e escape de conteúdo.
+- TypeScript e build Windows passaram, com 492 módulos. O build Docker passou
+  reutilizando o cache da compilação do mesmo código. Sem dependências novas.
+- Backend, frontend e PostgreSQL estavam healthy; `/health`, `/ready` e `/docs`
+  responderam 200. Não foram alterados banco, `.env`, autenticação ou providers.
+- A primeira execução do roteiro passou por dashboard, equipamentos, eventos,
+  WebSocket, destinatários e tentativas, mas falhou numa expressão nova de teste:
+  devolvia um elemento DOM ao CDP. Corrigida para devolver booleano, mantendo a
+  verificação da presença do painel. A segunda execução integrada passou inteira.
+- GETs reais de `/auth/me` e `/settings`, F5 na rota, apresentação de zero/null,
+  403/503/resposta inválida e recuperação por painel passaram. OPERATOR/VIEWER
+  consultam a própria conta sem requisitar os parâmetros administrativos. Perda
+  de role desmonta o painel, inclusive com resposta atrasada pendente. Nenhum
+  campo extra ou erro arbitrário do servidor foi renderizado no cenário isolado.
+- O roteiro também passou por sessão/login, renovação, cookies HttpOnly, CSRF,
+  perda de rede, logout entre abas, dashboard, máquinas, histórico, eventos,
+  WebSocket, destinatários e tentativas. Zero exceções não tratadas no navegador.
+- Capturas `.tools/settings-desktop.png` (1280x800), `settings-mobile.png` e
+  `settings-operational-mobile.png` (390x844) inspecionadas. Conteúdo legível,
+  botões acessíveis e sem overflow horizontal no cenário móvel. Isso não é uma
+  auditoria completa de acessibilidade nem validação de todos os navegadores.
+- **856 testes backend passaram**, sem skips, em 349,06 s, com PostgreSQL isolado.
+  O único aviso foi a depreciação de `anyio.abc.BlockingPortal` no Starlette.
+  Este é o resultado da nova execução, não uma inferência sobre a execução
+  interrompida anterior. Os três serviços continuaram healthy ao final.
+
+Não houve envio externo, enfileiramento real de testes nem inicialização de workers.
+Os cenários de escrita do navegador são interceptados em memória; testes backend
+usam schemas isolados e providers simulados. Avisos conhecidos de React Router
+(`use client`) e LF/CRLF não impediram build/diff; não há script lint no frontend.
+
+Não foram encontradas pendências técnicas no escopo implementado da 8.6.3.
+Revisão visual pelo usuário e commit permanecem como próximos passos. Nenhum
+commit foi feito nesta verificação e a Fase 9 não foi iniciada.

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/context";
+import { AccountFields } from "./auth/AccountFields";
+import SettingsPage from "./settings/SettingsPage";
 import Dashboard from "./dashboard/Dashboard";
 import { MachinesPage, MachineDetailPage } from "./equipment/Pages";
 import History from "./history/History";
@@ -58,7 +60,6 @@ function Login() {
     </form>
   </section></main>;
 }
-const roles = { ADMIN: "Administrador", OPERATOR: "Operador", VIEWER: "Visualizador" };
 function Layout() {
   const { user, controller } = useAuth();
   return <div className="app-shell">
@@ -69,6 +70,7 @@ function Layout() {
     <div className="workspace"><nav aria-label="Navegação principal">
       <NavLink to="/dashboard">Visão geral</NavLink><NavLink to="/machines">Máquinas</NavLink><NavLink to="/events">Eventos</NavLink><NavLink to="/history">Histórico</NavLink><NavLink to="/session">Minha sessão</NavLink>
       {user?.role === 'ADMIN' && <NavLink to="/alerts">Alertas</NavLink>}
+      <NavLink to="/settings">Configurações</NavLink>
     </nav><main id="content" tabIndex={-1}><ConnectionStatus /><Outlet /></main></div>
   </div>;
 }
@@ -76,8 +78,7 @@ function SessionPage() {
   const { user } = useAuth();
   if (!user) return null;
   return <section className="panel"><h1>Minha sessão</h1><p className="muted">Informações da conta autenticada.</p>
-    <dl><dt>Nome</dt><dd>{user.name}</dd><dt>Email</dt><dd>{user.email}</dd>
-      <dt>Perfil de acesso</dt><dd>{roles[user.role]}</dd></dl>
+    <AccountFields user={user} />
   </section>;
 }
 export function App() {
@@ -92,6 +93,7 @@ export function App() {
       <Route path="/alerts" element={<RecipientsPage />} />
       <Route path="/history" element={<section className="equipment-page"><h1>Histórico</h1><History /></section>} />
       <Route path="/session" element={<SessionPage />} />
+      <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<section className="panel"><h1>Página não encontrada</h1><Link to="/dashboard">Voltar à visão geral</Link></section>} />
     </Route></Route>
   </Routes>;

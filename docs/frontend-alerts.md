@@ -147,4 +147,6 @@ Implementação: `attempts.ts` (contratos/API), `AttemptViews.tsx` (consulta),
 Testes em `attempts.test.ts` e `frontend/tests/attempts-scenarios.mjs`.
 Gravações e respostas de provedor são simuladas nos roteiros, sem envio real.
 
-`/settings` pertence à 8.6.3 e não foi implementado nesta entrega.
+`/settings` foi acrescentado na 8.6.3 para consulta da própria conta e dos
+parâmetros operacionais permitidos: [frontend-settings.md](frontend-settings.md).
+Administração de destinatários e solicitações de teste permanecem em `/alerts`.
