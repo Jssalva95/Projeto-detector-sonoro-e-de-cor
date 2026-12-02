@@ -1925,3 +1925,80 @@ usam schemas isolados e providers simulados. Avisos conhecidos de React Router
 Não foram encontradas pendências técnicas no escopo implementado da 8.6.3.
 Revisão visual pelo usuário e commit permanecem como próximos passos. Nenhum
 commit foi feito nesta verificação e a Fase 9 não foi iniciada.
+
+## Fase 9.1 — contrato e ambiente isolado (2026-12-01)
+
+Contrato e escopo em [simulator.md](simulator.md); adequação de autenticação
+autorizada em [ADR 0014](decisions/0014-simulation-environment.md).
+Não há executor de cenários, seed, cadastro, ingestão ou envio externo nesta etapa.
+
+Comandos executados na raiz (Python local existente):
+
+```powershell
+git status --short
+docker compose version
+docker compose ps
+.\.venv\Scripts\python.exe -m unittest discover -s tools/simulator/tests -v
+.\.venv\Scripts\python.exe -m compileall -q tools/simulator backend/app/api/browser_auth.py backend/tests/test_browser_auth.py
+.\.venv\Scripts\python.exe tools/simulator/environment.py init
+git check-ignore tools/simulator/.env.simulation
+.\.venv\Scripts\python.exe tools/simulator/environment.py check
+.\.venv\Scripts\python.exe tools/simulator/environment.py build
+.\.venv\Scripts\python.exe tools/simulator/environment.py up
+.\.venv\Scripts\python.exe tools/simulator/environment.py status
+.\.venv\Scripts\python.exe tools/simulator/tests/smoke_environment.py --expect-empty
+docker inspect --format '{{range .Mounts}}{{.Name}}{{println}}{{end}}' machine-monitor-simulation-postgres-1 projeto-detector-sonoro-e-de-cor-postgres-1
+git diff --check
+git diff
+git status --short
+```
+
+Regressão backend executada pela mesma composição isolada, neutralizando variáveis
+herdadas do terminal e montando as fontes locais somente para leitura:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, 'tools/simulator'); import environment as e; import json; e.validate_configuration(json.loads(e.compose('config', '--format', 'json'))); print(e.compose('run', '--rm', '-T', '--no-deps', '-v', str(e.ROOT / 'backend') + ':/app:ro', 'backend', 'python', '-m', 'pytest', '-q', '-p', 'no:cacheprovider', '--tb=short', 'tests/test_auth.py', 'tests/test_browser_auth.py', 'tests/test_cors.py'))"
+```
+
+Resultados:
+
+- **7 testes de infraestrutura passaram**, incluindo 18 variações de rejeição
+  de configuração insegura: volume/rede compartilhados, worker, provider, host
+  principal, destino de banco incorreto e segredo no frontend. Validam também
+  bloqueio antes de mutações, neutralização de variáveis do terminal, erros
+  sanitizados e recusa de sobrescrever o arquivo local de credenciais.
+- **103 testes backend passaram**, sem skips, nas suítes de autenticação, sessão
+  por cookies e CORS. Uma tentativa inicial e sua repetição diagnóstica falharam
+  no parser IPv6 do TestClient/Starlette antes do ASGI. A guarda IPv6 passou a
+  ser verificada por Request ASGI direto; login/sessão/logout e flags de cookies
+  continuam cobertos integralmente para localhost, 127.0.0.1 e 127.0.0.2.
+  127.0.0.3/host externo, origem indevida e CSRF inválido continuam rejeitados.
+  Nenhuma dependência foi atualizada para contornar a limitação da ferramenta.
+- Builds das imagens isoladas de backend/frontend passaram. Após a autorização
+  de loopback, o backend de simulação foi recompilado e recriado. Não houve
+  alteração de código frontend; sua suíte unitária não foi repetida nesta entrega.
+- `up` aplicou as migrations existentes no banco separado. `alembic current`
+  confirmou **0005_alert_test_attempts (head)**; `alembic check` passou. Nenhuma
+  migration nova foi criada e o banco principal não recebeu alterações.
+- Smoke real: `/health`, `/ready`, `/docs` e frontend retornaram 200; recursos
+  protegidos sem credencial retornaram 401. Restauração sem cookies em 127.0.0.2
+  chegou à autenticação e retornou 401; falta de CSRF/origem principal retornou
+  403. Preflight da origem de simulação retornou 200 com origem exata.
+- As oito tabelas de domínio do banco de simulação estavam vazias. Usuários de
+  testes existem somente nos schemas transacionais das fixtures, removidos ao
+  terminar; nenhum ADMIN foi criado no schema da aplicação.
+- Serviços principais e de simulação healthy. Inspeção dos mounts confirmou
+  volumes diferentes: `machine-monitor-simulation_postgres_data` e
+  `projeto-detector-sonoro-e-de-cor_postgres_data`. Containers principais não
+  foram recriados. O Compose resolvido também verificou rede/imagens/URLs isoladas.
+- `.env.simulation` foi gerado localmente com segredos novos, não exibidos e
+  ignorados pelo Git. `.env` raiz preservado. Nenhuma dependência adicionada.
+- Compilação Python e diff sem erros; permanece o aviso não bloqueante de
+  depreciação AnyIO/Starlette na suíte backend e avisos LF/CRLF do Git.
+
+Critérios da 9.1 atendidos: contrato/perfil explícitos, isolamento verificável,
+builds/migrations/saúde e ausência de dados/envios. A prova completa de login
+no navegador com conta própria, o cliente e a execução ficam para as entregas
+seguintes. Os intervalos do perfil não foram executados nem tratados como calibração.
+Ambiente de simulação ficou iniciado para inspeção; `environment.py stop` o para
+sem remover volume. Alterações sem commit. Não iniciada a 9.2.

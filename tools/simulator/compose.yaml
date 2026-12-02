@@ -1,0 +1,38 @@
+# Standalone entrypoint: extends definitions, never merges the main project's services.
+name: machine-monitor-simulation
+services:
+  postgres:
+    extends:
+      file: ../../docker-compose.yml
+      service: postgres
+  backend:
+    extends:
+      file: ../../docker-compose.yml
+      service: backend
+    image: machine-monitor-simulation-backend
+    build: ../../backend
+    environment:
+      SIMULATION_ONLY: ${SIMULATION_ONLY:?Use the dedicated simulation env file}
+      EMAIL_ENABLED: "false"
+      TELEGRAM_ENABLED: "false"
+      SMTP_HOST: ""
+      SMTP_PORT: ""
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: ""
+      SMTP_TLS_MODE: ""
+      SMTP_TIMEOUT_SECONDS: ""
+      TELEGRAM_BOT_TOKEN: ""
+      TELEGRAM_TIMEOUT_SECONDS: ""
+      ALERT_COOLDOWN_SECONDS: ""
+      ALERT_TEST_COOLDOWN_SECONDS: ""
+      ALERT_POLL_INTERVAL_SECONDS: ""
+  frontend:
+    extends:
+      file: ../../docker-compose.yml
+      service: frontend
+    image: machine-monitor-simulation-frontend
+    build:
+      context: ../../frontend
+volumes:
+  postgres_data:

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "profile": "initial",
+  "simulation_only": true,
+  "machine_count": 1,
+  "devices_per_machine": 1,
+  "duration_seconds": 60,
+  "reading_interval_seconds": 5,
+  "heartbeat_interval_seconds": 10,
+  "http_timeout_seconds": 10
+}

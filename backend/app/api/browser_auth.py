@@ -29,7 +29,7 @@ def browser_request(request: Request) -> None:
     source = urlsplit(origin)
     if source.hostname != request.url.hostname or source.scheme != request.url.scheme:
         raise HTTPException(403, "Browser and API must use the same scheme and hostname")
-    if request.url.scheme != "https" and request.url.hostname not in ("localhost", "127.0.0.1", "::1"):
+    if request.url.scheme != "https" and request.url.hostname not in ("localhost", "127.0.0.1", "127.0.0.2", "::1"):
         raise HTTPException(403, "HTTPS is required outside loopback development")
 
 

@@ -4,6 +4,13 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 9 — etapa 1: contrato e ambiente do simulador.** Cenários, perfil inicial
+> e infraestrutura isolada em `tools/simulator/`: [docs/simulator.md](docs/simulator.md).
+> API/frontend em `127.0.0.2`, volume/rede próprios, segredos locais e canais
+> desabilitados. Validação: 7 testes de infraestrutura, 103 testes backend
+> direcionados, builds, migrations e smoke HTTP aprovados. Executor e ingestão
+> permanecem para as próximas entregas; nenhum dado simulado ou envio foi criado.
+
 > **Fase 8 — etapa 6.3: configurações e revisão integrada.** Consulta da própria
 > conta para todos os perfis e parâmetros operacionais somente para ADMIN:
 > [docs/frontend-settings.md](docs/frontend-settings.md).

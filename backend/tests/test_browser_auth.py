@@ -1,12 +1,14 @@
 """Real cookie transport against isolated, migration-backed user records."""
 
 from datetime import datetime, timedelta, timezone
+import json
 
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
-from app.api.browser_auth import ACCESS_COOKIE, REFRESH_COOKIE, COOKIE_PATH
+from app.api.browser_auth import ACCESS_COOKIE, REFRESH_COOKIE, COOKIE_PATH, browser_request
 from app.api.dependencies import get_session
 from app.main import app
 from app.security import issue_token
@@ -153,18 +155,41 @@ def test_wrong_password_and_validation_do_not_echo_inputs(browser, user):
     assert response.status_code == 422 and "private-fixture" not in response.text
 
 
-def test_http_only_allowed_on_loopback_and_same_host(db, user, monkeypatch, isolated_application_stack):
-    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", '["http://localhost:5173", "http://example.invalid"]')
+@pytest.mark.parametrize('host', ['localhost', '127.0.0.1', '127.0.0.2'])
+def test_http_only_allowed_on_loopback_and_same_host(db, user, monkeypatch, isolated_application_stack, host):
+    origin = f'http://{host}:5174'
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", json.dumps([origin, 'http://localhost:5173', 'http://example.invalid', 'http://127.0.0.3:5174']))
     app.dependency_overrides[get_session] = lambda: db
     try:
-        with TestClient(app, base_url="http://localhost", headers={**HEADERS, "Origin": "http://localhost:5173"}) as local:
+        with TestClient(app, base_url=f"http://{host}:8001", headers={**HEADERS, "Origin": origin}) as local:
             response = sign_in(local, user)
             assert response.status_code == 200
             assert "Secure" not in response.headers["set-cookie"]
+            assert 'HttpOnly' in response.headers['set-cookie']
+            assert 'SameSite=strict' in response.headers['set-cookie']
+            assert 'Domain=' not in response.headers['set-cookie']
             assert local.post(COOKIE_PATH + "/session").status_code == 200
+            assert local.post(COOKIE_PATH + '/session', headers={'X-CSRF-Protection': 'wrong'}).status_code == 403
+            assert local.post(COOKIE_PATH + '/session', headers={'Origin': 'http://localhost:9999'}).status_code == 403
+            assert local.post(COOKIE_PATH + '/logout').status_code == 204
+            assert local.post(COOKIE_PATH + '/session').status_code == 401
         for api, origin in [("http://example.invalid", "http://example.invalid"),
+                            ("http://127.0.0.3:8001", "http://127.0.0.3:5174"),
                             ("http://127.0.0.1", "http://localhost:5173")]:
             with TestClient(app, base_url=api, headers={**HEADERS, "Origin": origin}) as denied:
                 assert denied.post(COOKIE_PATH + "/session").status_code == 403
     finally:
         app.dependency_overrides.clear()
+
+
+def test_ipv6_loopback_guard_without_testclient_url_parser(monkeypatch):
+    # Installed Starlette TestClient splits IPv6 host:port incorrectly before ASGI.
+    # Exercise the actual guard using a correctly formed ASGI request instead.
+    monkeypatch.setenv('CORS_ALLOWED_ORIGINS', '["http://[::1]:5174"]')
+    request = Request({'type': 'http', 'method': 'POST', 'scheme': 'http',
+                       'path': COOKIE_PATH + '/session', 'query_string': b'',
+                       'server': ('::1', 8001),
+                       'headers': [(b'host', b'[::1]:8001'), (b'origin', b'http://[::1]:5174'),
+                                   (b'x-csrf-protection', b'1')]})
+    assert request.url.hostname == '::1'
+    assert browser_request(request) is None
