@@ -1,0 +1,2 @@
+# Same HTTP client/version already used by backend/requirements.txt.
+httpx==0.28.1

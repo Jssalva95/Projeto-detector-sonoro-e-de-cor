@@ -4,6 +4,14 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 9 — etapa 2: cliente e execução básica do simulador.** ADMIN manual
+> exclusivo, cliente HTTPX autenticado, cadastro explícito e pré-visualização sem
+> escrita: [tools/simulator/README.md](tools/simulator/README.md).
+> Execução limitada com relatórios sem segredos e preservação de resultados incertos.
+> Validação: 25 testes locais, uma máquina/dispositivo e seis heartbeats em 60 segundos,
+> conferidos pela API e PostgreSQL isolados. Sem leituras, eventos ou envios;
+> os cenários completos permanecem para a 9.3.
+
 > **Fase 9 — etapa 1: contrato e ambiente do simulador.** Cenários, perfil inicial
 > e infraestrutura isolada em `tools/simulator/`: [docs/simulator.md](docs/simulator.md).
 > API/frontend em `127.0.0.2`, volume/rede próprios, segredos locais e canais

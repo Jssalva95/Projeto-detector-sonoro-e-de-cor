@@ -1,7 +1,8 @@
 # Simulador — Fase 9
 
-**9.1 implementada:** contrato, perfil inicial e ambiente isolado. Ainda não há
-cliente de ingestão nem executor de cenários. As demais entregas exigem sua
+**9.1 e 9.2 implementadas:** contrato, ambiente isolado, cliente HTTP, ADMIN manual,
+cadastro explícito e execução limitada de heartbeats. Ainda não há ingestão de
+leituras/eventos nem executor de cenários. As demais entregas exigem sua
 autorização correspondente; este diretório não contém firmware ou Serial Bridge.
 
 Contrato: [docs/simulator.md](../../docs/simulator.md).
@@ -10,8 +11,10 @@ Contrato: [docs/simulator.md](../../docs/simulator.md).
 
 Requisitos verificados na entrega: Python 3.11, Docker com Compose, imagens
 PostgreSQL 17 e os Dockerfiles existentes de backend/frontend. A ferramenta de
-ambiente usa somente a biblioteca padrão Python. HTTPX já faz parte do backend,
-mas o cliente do simulador só será implementado na 9.2.
+ambiente usa somente a biblioteca padrão Python. O cliente usa HTTPX 0.28.1, a
+mesma versão já presente no backend. Em instalação nova, instale somente as
+dependências do cliente com `python -m pip install -r tools/simulator/requirements.txt`.
+O `.venv` existente já continha essa versão; não houve instalação nesta entrega.
 
 Na raiz do repositório, usando o Python disponível (o projeto também tem `.venv`):
 
@@ -37,8 +40,8 @@ python tools/simulator/environment.py status
 API: `http://127.0.0.2:8001`; frontend: `http://127.0.0.2:5174`.
 Use esse endereço exato, inclusive no navegador. O hostname diferente do ambiente
 principal separa cookies; somente mudar a porta não separaria cookies HttpOnly.
-Não há usuário inicial na 9.1. O seed ADMIN manual existente será tratado na 9.2,
-com credenciais próprias, antes do cadastro explícito de equipamentos simulados.
+O bootstrap não cria usuário. O ADMIN exclusivo é preparado manualmente conforme
+a seção abaixo, antes do cadastro explícito de equipamentos simulados.
 
 O helper fixa o projeto `machine-monitor-simulation`, o arquivo Compose e o
 arquivo local. Remove do subprocesso variáveis Compose e variáveis de aplicação
@@ -47,7 +50,7 @@ up, status ou stop, recusa volume/rede externa, hostname principal, credenciais
 de provider, worker ou URLs que apontem para a aplicação principal.
 
 Os valores fixos no verificador são **restrições de isolamento aprovadas**, não
-defaults de execução. O perfil futuro em `profiles/initial.json` contém todos os
+defaults de execução. O perfil em `profiles/initial.json` contém todos os
 intervalos explicitamente. Alterar host/portas exige revisar configuração e guarda.
 
 Não executar `docker compose` nesta pasta sem os argumentos apropriados nem
@@ -92,8 +95,112 @@ Compose é separada. Resultados e limites em [testing.md](../../docs/testing.md)
 - `.env.example`: configuração pública aprovada; credenciais vazias.
 - `.env.simulation`: configuração local gerada, não versionada.
 - `environment.py`: preparação, validação e ciclo de vida da infraestrutura.
-- `profiles/initial.json`: perfil aprovado, ainda sem executor.
+- `profiles/initial.json`: perfil aprovado; leitura a cada 5 s reservada à 9.3.
 - `tests/test_environment.py`: regressões de isolamento.
+- `admin.py` / `admin.env.example`: criação exclusiva de credenciais e seed manual.
+- `configuration.py`: validação de perfil e leitura do ADMIN exclusivo.
+- `client.py`: HTTPX, autenticação, cadastro, consultas e heartbeat.
+- `runner.py` / `simulate.py`: pré-visualização, cadastro e execução limitada.
+- `tests/test_simulator.py`: testes do cliente, agendamento e relatório.
+- `tests/smoke_run.py`: verificação da execução real na API e banco isolados.
 
-Saídas futuras de execução ficarão em `.tools/simulator/`, ignorado pelo Git,
+Saídas de execução ficam em `.tools/simulator/`, ignorado pelo Git,
 com relatórios sanitizados; não criar arquivos gerados dentro de `profiles/`.
+
+## ADMIN exclusivo — preparação manual uma única vez
+
+O usuário autorizou geração de credenciais próprias e seed no banco de simulação.
+Os comandos abaixo **já foram executados** no ambiente local durante a validação:
+
+```powershell
+python tools/simulator/admin.py init
+python tools/simulator/admin.py seed
+```
+
+`init` gera email exclusivo `simulation-<UUID>@example.invalid`, nome identificado
+como SIMULACAO e senha aleatória em `tools/simulator/.env.admin`, ignorado pelo Git.
+Não lê o `.env` raiz nem exibe valores. Recusa sobrescrever arquivo existente.
+O email é apenas identificador de login; não há envio de mensagem.
+
+`seed` valida o isolamento e chama **o comando existente** `app.seed_admin` num
+container temporário do backend isolado. Credenciais seguem por stdin, não em
+argumentos de comando, logs ou configuração permanente do Compose. Se o usuário
+já existe, o seed recusa a operação; não altera nome, senha ou permissões.
+Nenhum dos dois comandos é executado automaticamente em `up` ou `run`.
+
+Para configurar manualmente em outra instalação, copie `admin.env.example` para
+`.env.admin` e preencha os três campos. Formato literal `KEY=value`, sem aspas,
+expansão de variáveis, comentários no final da linha ou valores multilinha.
+Não substituir `.env.admin` após o seed supondo que isso alterará a senha no banco.
+Para entrar no frontend isolado, consulte esse arquivo local; não cole a senha
+em logs, relatórios ou no chat.
+
+## Pré-visualização e execução básica da 9.2
+
+Na raiz do repositório:
+
+```powershell
+python tools/simulator/simulate.py preview --profile tools/simulator/profiles/initial.json --machine-status NORMAL
+python tools/simulator/simulate.py run --profile tools/simulator/profiles/initial.json --machine-status NORMAL
+```
+
+- `preview`: valida o perfil e apresenta quantidades, identidade proposta e escopo.
+  Não lê credenciais, não acessa Docker/API, não cria relatórios nem altera banco.
+  O UUID exibido é somente da pré-visualização; `run` gera sua própria identidade.
+- `run`: verifica o Compose dedicado, autentica ADMIN ativo via JSON e cadastra
+  equipamentos novos pela API. Não reutiliza, modifica ou apaga equipamentos
+  existentes. Cada nova execução cria um conjunto com prefixo `SIM-<run_id>`.
+- `--machine-status NORMAL` é obrigatório e configura **somente o campo
+  administrativo** exigido pelo cadastro. Sem eventos, estado operacional continua
+  sem evidência; não se publica recuperação ou ONLINE para fabricar NORMAL.
+- O perfil precisa conter todos os campos, com valores positivos e finitos;
+  parâmetros ausentes/inesperados, booleanos usados como números e quantidades
+  fracionárias são rejeitados antes de qualquer escrita.
+- A janela de 60 s começa **após o cadastro**; autenticação/cadastro são operações
+  finitas adicionais, com timeout HTTP explícito de 10 s por operação. Heartbeat
+  inicial em t=0, depois a cada 10 s, enquanto t<60. Sem atrasos são seis envios.
+  A 9.2 não usa o intervalo de leitura de 5 s, reservado às séries da 9.3.
+- Usa relógio monotônico e payload `device_uid` + `serial_number`. Não envia status
+  operacional, uptime inventado ou versão de firmware. `last_seen_at` vem da API.
+  Dispositivos são percorridos sequencialmente, sem concorrência nesta entrega.
+  Atrasos pulam slots; requisição iniciada pode terminar após o limite, respeitando
+  os timeouts de transporte do HTTPX. Nenhuma nova requisição começa após o limite.
+
+Access/refresh ficam somente na memória. Ao expirar o access, o cliente usa refresh
+antes da próxima operação administrativa; 401/403 encerram a execução. Heartbeat
+usa somente X-API-Key, cadastros/consultas usam somente access JWT. Não segue
+redirecionamentos nem usa proxies herdados do terminal.
+
+**Não há retry automático**, inclusive após timeout, conflito ou falha de conexão.
+A ocorrência para a execução e gera saída diferente de zero. Os códigos
+sanitizados distinguem rejeição de autenticação/permissão, conflito, payload,
+timeout, transporte, resposta inválida e demais status HTTP. Erros de transporte,
+5xx ou resposta de sucesso ilegível podem ocorrer após persistência e são marcados
+como resultado incerto. Não executar novamente para tentar recuperar a mesma
+operação: conferir primeiro relatório e API. Reconciliação/replay pertence à 9.4.
+
+## Relatório e verificação posterior
+
+O comando exibe o caminho `.tools/simulator/run-<UUID>.jsonl`. Há registros de
+início, perfil, revisão Git/árvore modificada, horários UTC, intenção de escrita,
+IDs internos retornados, confirmações e conclusão. O arquivo é exclusivo; cada
+registro é descarregado no disco antes de prosseguir. Nunca inclui credenciais,
+tokens, cabeçalhos de autenticação ou corpos remotos de erro.
+
+Intenção sem confirmação indica operação a conferir. Ctrl+C preserva o que já foi
+gravado, encerra com código 130 e registra interrupção quando possível. Encerramento
+forçado ou falta de espaço pode impedir o registro final: ausência de
+`run_finished` significa execução incompleta. Não há rollback entre chamadas HTTP,
+limpeza automática, retomada ou remoção de dados após erro.
+
+Após uma execução concluída, usando o caminho exibido:
+
+```powershell
+python tools/simulator/tests/smoke_run.py --report .tools/simulator/run-<UUID>.jsonl
+python tools/simulator/tests/smoke_environment.py
+```
+
+O primeiro verifica os IDs pela API, associação/heartbeat no PostgreSQL e ausência
+de leituras/eventos/destinatários/alertas no ambiente 9.2. É um ensaio dessa etapa;
+a exigência de tabelas vazias deixará de valer após a ingestão da 9.3. Não use mais
+`smoke_environment.py --expect-empty` após o seed: agora há dados intencionais.

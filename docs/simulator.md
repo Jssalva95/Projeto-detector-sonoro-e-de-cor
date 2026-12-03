@@ -1,7 +1,7 @@
 # Fase 9 — contrato do simulador
 
-Status: proposta de seis entregas aprovada pelo usuário; somente **9.1** autorizada
-para implementação nesta entrega. Parâmetros locais abaixo aprovados em 2026-12-01.
+Status: proposta de seis entregas aprovada pelo usuário; **9.1 e 9.2 implementadas**.
+A 9.2 foi autorizada em 2026-12-02. Parâmetros locais abaixo aprovados em 2026-12-01.
 Base: seções 48–50 e Fase 9 do PROJECT_MASTER_PROMPT.md, contratos de
 [leituras](readings.md), [eventos](events.md), [equipamentos](equipment.md),
 [estado operacional](pre-frontend-contracts.md), [fila](alert-queue.md) e
@@ -11,11 +11,13 @@ Base: seções 48–50 e Fase 9 do PROJECT_MASTER_PROMPT.md, contratos de
 
 Simular um produtor de telemetria/eventos para exercitar API, PostgreSQL,
 AlertService, WebSocket e frontend. Python/HTTPX foram aprovados para o cliente;
-não há nova tecnologia, tabela, migration, endpoint ou dependência nesta entrega.
+não há nova tecnologia, tabela, migration ou endpoint nesta entrega. O cliente
+reutiliza HTTPX 0.28.1, com manifesto próprio para instalação independente.
 
-9.1 entrega documentação, perfil explícito e ambiente verificável. Não implementa
-execução, geração de dados, cadastro, ingestão, seed ou envio. Os ensaios definidos
-aqui são critérios para as próximas entregas, não resultados já obtidos.
+9.1 entregou documentação, perfil explícito e ambiente verificável. A 9.2 adiciona
+ADMIN manual exclusivo, cliente autenticado, cadastro explícito, pré-visualização
+sem escrita e execução de heartbeats limitada pelo perfil. Não há ingestão de
+leituras/eventos nem envio. Os cenários abaixo continuam como critérios da 9.3–9.6.
 
 O produtor simulado publica a leitura **e** o evento correspondentes ao roteiro.
 Isso não valida o algoritmo físico de correlação, thresholds, debounce ou drivers.
@@ -101,9 +103,10 @@ na 9.1. Não usar números arbitrários como calibração de hardware.
 | Consultas/verificação | Access JWT com usuário ativo e role atual |
 | Reconhecimento | ADMIN/OPERATOR; não representa recuperação |
 
-Autenticação administrativa será explícita, com usuário próprio do ambiente.
-Seed ADMIN manual existente será tratado na 9.2, nunca com credenciais padrão.
-Nenhuma chamada HTTP fica implementada nesta entrega de infraestrutura.
+Autenticação administrativa é explícita, com usuário próprio do ambiente.
+A 9.2 reutiliza o seed ADMIN manual existente, com credenciais exclusivas geradas
+mediante autorização e salvas em arquivo ignorado `.env.admin`. Não usa credenciais
+padrão, não sobrescreve usuário e não cria ADMIN em startup ou durante a simulação.
 
 Leitura duplicada retorna 409; não é confirmação idempotente de igualdade.
 Evento idêntico retorna 200, novo 201, mesmo UUID divergente 409. Leituras não
@@ -176,6 +179,19 @@ Histórico, filtros, gráficos e paginação devem ser avaliados com IDs/UUIDs d
 | 9.5 | Propagação API/banco/WS/frontend/fila; envio externo controlado quando autorizado |
 | 9.6 | Regressão completa, execução reproduzível, relatórios e documentação final |
 
-Somente a linha 9.1 pode ser considerada implementada nesta entrega. Testes de
-isolamento não comprovam execução dos cenários. Critérios completos de simulação
-e hardware não são antecipados. Evidências executadas: [testing.md](testing.md).
+As linhas 9.1 e 9.2 estão implementadas. Na 9.2, `HEARTBEAT_ONLY` executou o perfil
+aprovado: uma máquina, um dispositivo e seis heartbeats durante 60 segundos, com
+persistência verificada. `--machine-status NORMAL` é parâmetro obrigatório de
+cadastro administrativo, não declaração de estado operacional. O intervalo de
+leituras permanece reservado à 9.3; não houve eventos sintéticos de recuperação.
+
+O cliente não segue redirecionamentos nem repete escritas após falha. Tokens ficam
+em memória; renovação antes de operações administrativas usa o contrato existente.
+O relatório JSONL registra intenção antes de cada escrita, IDs retornados e
+resultados incertos, sem segredos. Execução interrompida não limpa dados. Uma nova
+execução sempre cria outro conjunto SIMULACAO, sem assumir retomada do anterior.
+Pré-visualização não acessa rede, Docker ou credenciais e não cria arquivos.
+
+Testes de isolamento e heartbeat não comprovam execução dos cenários. Critérios
+completos de simulação e hardware não são antecipados. Evidências executadas:
+[testing.md](testing.md). Comandos e limites: [README do simulador](../tools/simulator/README.md).

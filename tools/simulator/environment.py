@@ -43,11 +43,11 @@ def compose_environment() -> dict[str, str]:
             if key.upper() not in names and not key.upper().startswith('COMPOSE_')}
 
 
-def compose(*arguments: str) -> str:
+def compose(*arguments: str, input_text: str | None = None) -> str:
     result = subprocess.run(
         ['docker', 'compose', '--project-name', PROJECT, '--env-file', str(ENV_FILE),
          '-f', str(HERE / 'compose.yaml'), *arguments], cwd=ROOT,
-        env=compose_environment(), capture_output=True, text=True, encoding='utf-8', errors='replace',
+        env=compose_environment(), input=input_text, capture_output=True, text=True, encoding='utf-8', errors='replace',
     )
     if result.returncode:
         # Compose errors and rendered configuration can contain credentials.

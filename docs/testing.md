@@ -2002,3 +2002,82 @@ no navegador com conta própria, o cliente e a execução ficam para as entregas
 seguintes. Os intervalos do perfil não foram executados nem tratados como calibração.
 Ambiente de simulação ficou iniciado para inspeção; `environment.py stop` o para
 sem remover volume. Alterações sem commit. Não iniciada a 9.2.
+
+## Fase 9.2 — cliente, cadastro e heartbeat (2026-12-02)
+
+Base revisada: commit `60987a8` da 9.1, árvore inicialmente limpa. Escopo e comandos
+em [simulator.md](simulator.md) e [README do simulador](../tools/simulator/README.md).
+O usuário autorizou gerar credenciais exclusivas e executar o seed ADMIN manual
+existente apenas no ambiente isolado. Nenhum contrato REST, schema, migration ou
+código do backend/frontend foi alterado nesta entrega.
+
+Comandos realmente executados, a partir da raiz:
+
+```powershell
+git status --short
+git log -3 --oneline
+git show --stat --oneline HEAD
+.\.venv\Scripts\python.exe -c "import sys, importlib.metadata; print(sys.version); print('httpx', importlib.metadata.version('httpx'))"
+.\.venv\Scripts\python.exe -m unittest discover -s tools/simulator/tests -v
+.\.venv\Scripts\python.exe -m compileall -q tools/simulator
+.\.venv\Scripts\python.exe tools/simulator/environment.py check
+.\.venv\Scripts\python.exe tools/simulator/environment.py status
+.\.venv\Scripts\python.exe tools/simulator/environment.py up
+.\.venv\Scripts\python.exe tools/simulator/tests/smoke_environment.py --expect-empty
+.\.venv\Scripts\python.exe tools/simulator/admin.py init
+.\.venv\Scripts\python.exe tools/simulator/admin.py seed
+.\.venv\Scripts\python.exe tools/simulator/simulate.py preview --profile tools/simulator/profiles/initial.json --machine-status NORMAL
+.\.venv\Scripts\python.exe tools/simulator/simulate.py run --profile tools/simulator/profiles/initial.json --machine-status NORMAL
+.\.venv\Scripts\python.exe tools/simulator/tests/smoke_run.py --report .tools/simulator/run-68e8127f-b621-4ec0-b271-bdbfa31b3415.jsonl
+.\.venv\Scripts\python.exe tools/simulator/tests/smoke_environment.py
+docker compose ps
+git check-ignore tools/simulator/.env.simulation tools/simulator/.env.admin .tools/simulator/run-68e8127f-b621-4ec0-b271-bdbfa31b3415.jsonl
+git diff --check
+git diff
+git status --short
+```
+
+Resultados e limites:
+
+- **25 testes locais passaram**: sete de infraestrutura e 18 do cliente/executor.
+  Incluem validação de perfil (32 variações inválidas), preview sem dependências
+  externas/escrita, bloqueio por isolamento, ADMIN exclusivo, seed por stdin,
+  autenticação, renovação, IDs BIGINT, rejeição de usuário inativo/não ADMIN,
+  separação JWT/API key, 401/403/409/422/redirect/5xx, timeout/transporte,
+  respostas inválidas, ausência de retry, agendamento com atrasos, deadline,
+  interrupção e preservação de registros parciais. Não usam rede nem providers.
+- Python **3.11.0** e HTTPX **0.28.1** já estavam instalados no `.venv`.
+  `requirements.txt` do simulador fixa a mesma dependência existente para uso
+  independente. Nenhum pacote novo foi instalado. Compilação Python passou.
+- A consulta Docker inicial falhou por restrição do sandbox. Foi repetida com
+  permissão e confirmou serviços principais healthy; os de simulação não estavam
+  em execução. `up` iniciou somente a composição isolada e aplicou migrations
+  existentes. As imagens da 9.1 foram reutilizadas; não houve rebuild, pois
+  nenhum código presente nas imagens foi modificado.
+- Antes do seed, `smoke_environment --expect-empty` confirmou tabelas de domínio
+  vazias. `.env.admin` foi gerado de forma exclusiva e o seed criou somente o ADMIN
+  da simulação. Nome/email/senha não foram copiados do ambiente principal.
+- Preview executado sem rede ou arquivos gerados. A execução real registrou
+  `run_id=68e8127f-b621-4ec0-b271-bdbfa31b3415`: **uma máquina, um dispositivo e
+  seis heartbeats** durante a janela de 60 s, depois do cadastro. Relatório local
+  em `.tools/simulator/run-68e8127f-b621-4ec0-b271-bdbfa31b3415.jsonl`.
+- `smoke_run` autenticou novamente, consultou os IDs pela API e confirmou associação
+  e `last_seen_at` no PostgreSQL. Tabelas de leituras, eventos, destinatários,
+  alertas e tentativas de teste permaneceram vazias. Não houve worker ou envio.
+- Smoke posterior de HTTP/CORS/CSRF/migrations passou; revisão
+  **0005_alert_test_attempts (head)** e `alembic check` sem divergência. Backend,
+  PostgreSQL e frontend isolados/principais healthy. O banco/configuração/serviços
+  principais foram preservados; apenas a simulação recebeu cadastros/heartbeat.
+- Os dois arquivos de credenciais e o relatório estão ignorados pelo Git.
+  Diff sem erros de whitespace; aviso LF/CRLF do Git permanece não bloqueante.
+- Não foram repetidos os testes completos do backend/frontend nem o roteiro de
+  navegador: suas fontes não mudaram. Login administrativo JSON real foi exercitado;
+  renovação do access foi verificada por teste de relógio controlado, sem esperar
+  30 minutos reais. Cenários de leituras/eventos, propagação WS/UI e hardware não
+  foram antecipados nem declarados validados.
+
+Critérios da 9.2 atendidos: cliente/autenticação, cadastro explícito, preview sem
+escrita, execução limitada e rastreável. Dados de simulação e ADMIN foram mantidos
+para inspeção; executar `run` novamente cria outro conjunto, não retoma o anterior.
+Não usar `--expect-empty` após o seed. A próxima entrega é a 9.3, mediante
+autorização; nenhum cenário dela foi implementado. Alterações desta entrega sem commit.
