@@ -1,8 +1,8 @@
 # Simulador — Fase 9
 
-**9.1 e 9.2 implementadas:** contrato, ambiente isolado, cliente HTTP, ADMIN manual,
-cadastro explícito e execução limitada de heartbeats. Ainda não há ingestão de
-leituras/eventos nem executor de cenários. As demais entregas exigem sua
+**9.1–9.3 implementadas:** contrato, ambiente isolado, cliente HTTP, ADMIN manual,
+cadastro explícito, heartbeats e roteiro sintético com leituras/eventos e validação
+de estado operacional. As demais entregas exigem sua
 autorização correspondente; este diretório não contém firmware ou Serial Bridge.
 
 Contrato: [docs/simulator.md](../../docs/simulator.md).
@@ -95,7 +95,8 @@ Compose é separada. Resultados e limites em [testing.md](../../docs/testing.md)
 - `.env.example`: configuração pública aprovada; credenciais vazias.
 - `.env.simulation`: configuração local gerada, não versionada.
 - `environment.py`: preparação, validação e ciclo de vida da infraestrutura.
-- `profiles/initial.json`: perfil aprovado; leitura a cada 5 s reservada à 9.3.
+- `profiles/initial.json`: quantidades, duração e intervalos aprovados.
+- `profiles/reference-cycle.json`: séries sintéticas e estados esperados da 9.3.
 - `tests/test_environment.py`: regressões de isolamento.
 - `admin.py` / `admin.env.example`: criação exclusiva de credenciais e seed manual.
 - `configuration.py`: validação de perfil e leitura do ADMIN exclusivo.
@@ -103,6 +104,8 @@ Compose é separada. Resultados e limites em [testing.md](../../docs/testing.md)
 - `runner.py` / `simulate.py`: pré-visualização, cadastro e execução limitada.
 - `tests/test_simulator.py`: testes do cliente, agendamento e relatório.
 - `tests/smoke_run.py`: verificação da execução real na API e banco isolados.
+- `scenarios.py` / `tests/test_scenarios.py`: roteiro e testes da 9.3.
+- `tests/smoke_scenario.py`: verifica ocorrências e resultados persistidos da 9.3.
 
 Saídas de execução ficam em `.tools/simulator/`, ignorado pelo Git,
 com relatórios sanitizados; não criar arquivos gerados dentro de `profiles/`.
@@ -204,3 +207,42 @@ O primeiro verifica os IDs pela API, associação/heartbeat no PostgreSQL e aus�
 de leituras/eventos/destinatários/alertas no ambiente 9.2. É um ensaio dessa etapa;
 a exigência de tabelas vazias deixará de valer após a ingestão da 9.3. Não use mais
 `smoke_environment.py --expect-empty` após o seed: agora há dados intencionais.
+
+## Roteiro de cenários — 9.3
+
+O ADMIN já criado na 9.2 é reutilizado. Não repetir `admin.py init` ou `seed`.
+As séries, a linha do tempo e os limites estão na seção 8 de
+[docs/simulator.md](../../docs/simulator.md). Com os serviços saudáveis:
+
+```powershell
+python tools/simulator/simulate.py preview --profile tools/simulator/profiles/initial.json --machine-status NORMAL --scenario-file tools/simulator/profiles/reference-cycle.json
+python tools/simulator/simulate.py run --profile tools/simulator/profiles/initial.json --machine-status NORMAL --scenario-file tools/simulator/profiles/reference-cycle.json
+```
+
+O parâmetro adicional é optativo; omiti-lo preserva exatamente o modo de
+heartbeats da 9.2. Informá-lo habilita escritas de leituras/eventos sintéticos
+apenas no ambiente isolado. Cada `run` cadastra uma máquina/dispositivo novos
+conforme o perfil e mantém os registros anteriores.
+
+O roteiro de 60 s percorre NORMAL, RED_ONLY, SOUND_ONLY, FAULT, ACKNOWLEDGE,
+RECOVERY, NORMAL, DEVICE_OFFLINE, RECONNECT e UNKNOWN. Não exige hardware.
+Sem atrasos, produz 10 leituras, 7 eventos, 5 heartbeats e 1 reconhecimento.
+Os 10 passos são comparados à API de dashboard. Requerimento de estado não
+atendido, janela perdida, erro HTTP ou interrupção não são considerados sucesso.
+
+Para conferir o relatório exibido ao final, sem escrever novos dados:
+
+```powershell
+python tools/simulator/tests/smoke_scenario.py --report .tools/simulator/run-<UUID>.jsonl
+python tools/simulator/tests/smoke_environment.py
+```
+
+`smoke_scenario` compara os payloads de todas as leituras/eventos via API, o
+reconhecimento, o estado final e a persistência de IDs/UUIDs no banco. Exige
+ausência de destinatários/alertas/tentativas no ambiente desta etapa. Não é um
+ensaio de UI, WebSocket ou entrega de mensagens externas.
+
+Após a 9.3, não usar o smoke exclusivo da 9.2 (`smoke_run.py`) para um relatório
+de cenários: ele pressupõe tabelas de leituras/eventos vazias. Use o comando
+correspondente à etapa. Os serviços e dados foram mantidos para inspeção;
+`environment.py stop` para somente a simulação e preserva o volume.

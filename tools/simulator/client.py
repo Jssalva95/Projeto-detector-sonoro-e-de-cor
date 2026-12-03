@@ -1,4 +1,4 @@
-"""HTTP boundary for 9.2: fixed isolated origin, no redirects or write retries."""
+"""Simulator HTTP boundary: fixed isolated origin, no redirects or write retries."""
 
 import math
 import time
@@ -134,3 +134,48 @@ class ApiClient:
                 or result.get('id') != device_id or result.get('machine_id') != machine_id
                 or not result.get('last_seen_at')):
             raise ApiFailure('invalid_response', uncertain=True)
+
+    def _create_occurrence(self, resource: str, payload: dict) -> int:
+        result = self._request('POST', f'/api/v1/{resource}', 201, payload=payload,
+                               headers={'X-API-Key': self._key}, mutation=True)
+        try:
+            occurrence_id = identifier(result.get('id'))
+            if (result.get('uuid') != payload['uuid']
+                    or identifier(result.get('machine_id')) != payload['machine_id']
+                    or identifier(result.get('device_id')) != payload['device_id']):
+                raise ApiFailure('invalid_response')
+            return occurrence_id
+        except ApiFailure:
+            raise ApiFailure('invalid_response', uncertain=True) from None
+
+    def create_reading(self, payload: dict) -> int:
+        return self._create_occurrence('readings', payload)
+
+    def create_event(self, payload: dict) -> int:
+        # 9.3 only creates fresh UUIDs. Replays (HTTP 200) belong to the 9.4 tests.
+        return self._create_occurrence('events', payload)
+
+    def get_reading(self, reading_id: int) -> dict:
+        return self._request('GET', f'/api/v1/readings/{identifier(reading_id)}', 200,
+                             headers=self._authorization())
+
+    def get_event(self, event_id: int) -> dict:
+        return self._request('GET', f'/api/v1/events/{identifier(event_id)}', 200,
+                             headers=self._authorization())
+
+    def acknowledge(self, event_id: int) -> None:
+        result = self._request('POST', f'/api/v1/events/{identifier(event_id)}/acknowledge', 200,
+                               headers=self._authorization(), mutation=True)
+        if (type(result.get('id')) is not int or result['id'] != event_id
+                or result.get('acknowledged') is not True or not result.get('acknowledged_at')):
+            raise ApiFailure('invalid_response', uncertain=True)
+
+    def machine_state(self, machine_id: int) -> dict:
+        result = self._request('GET', f'/api/v1/dashboard/machine-status?machine_id={identifier(machine_id)}',
+                               200, headers=self._authorization())
+        items = result.get('items')
+        if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+            raise ApiFailure('invalid_operational_response')
+        if type(items[0].get('machine_id')) is not int or items[0]['machine_id'] != machine_id:
+            raise ApiFailure('invalid_operational_response')
+        return items[0]

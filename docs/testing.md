@@ -2081,3 +2081,80 @@ escrita, execução limitada e rastreável. Dados de simulação e ADMIN foram m
 para inspeção; executar `run` novamente cria outro conjunto, não retoma o anterior.
 Não usar `--expect-empty` após o seed. A próxima entrega é a 9.3, mediante
 autorização; nenhum cenário dela foi implementado. Alterações desta entrega sem commit.
+
+## Fase 9.3 — cenários sintéticos e estado operacional (2026-12-02)
+
+Base revisada: `70678fa` (9.2), árvore inicialmente limpa. Escopo em
+[simulator.md, seção 8](simulator.md#8-roteiro-e-séries-da-93). Somente ferramentas
+do simulador e documentação mudaram; nenhuma alteração em backend, frontend,
+contratos REST, banco/migrations, firmware ou dependências.
+
+Comandos executados na raiz:
+
+```powershell
+git status --short
+git log -3 --oneline
+.\.venv\Scripts\python.exe -c "import httpx; print(httpx.__version__)"
+.\.venv\Scripts\python.exe -m unittest discover -s tools/simulator/tests -q
+.\.venv\Scripts\python.exe -m unittest discover -s tools/simulator/tests -v
+.\.venv\Scripts\python.exe -m compileall -q tools/simulator
+.\.venv\Scripts\python.exe tools/simulator/environment.py status
+.\.venv\Scripts\python.exe tools/simulator/simulate.py preview --profile tools/simulator/profiles/initial.json --machine-status NORMAL --scenario-file tools/simulator/profiles/reference-cycle.json
+.\.venv\Scripts\python.exe tools/simulator/simulate.py run --profile tools/simulator/profiles/initial.json --machine-status NORMAL --scenario-file tools/simulator/profiles/reference-cycle.json
+.\.venv\Scripts\python.exe tools/simulator/tests/smoke_scenario.py --report .tools/simulator/run-d87af251-b5d5-4a31-8d2c-3d8d10583590.jsonl
+.\.venv\Scripts\python.exe tools/simulator/tests/smoke_environment.py
+docker compose ps
+git diff --check
+git diff
+git status --short
+```
+
+Resultados:
+
+- Baseline de 25 testes da 9.1/9.2 aprovado. Suíte final: **35 testes locais
+  aprovados**, incluindo dez novos testes da 9.3. Cobrem 24 configurações de
+  roteiro inválidas, preview sem escrita/rede, amplitude bruta negativa/acima
+  de 1, RGB acima de 255, ordem de eventos, UUIDs/IDs, reconhecimento sem corpo,
+  credenciais por operação, supressão offline, não repetição de falha, estado
+  divergente/incompleto, atrasos de HTTP/disco e preservação de payload incerto.
+- Compilação Python passou. HTTPX **0.28.1** existente foi reutilizado. Não houve
+  instalação nem rebuild das imagens, porque as fontes dentro delas não mudaram.
+- Preview passou e mostrou `writes_readings=true`, `writes_events=true`,
+  `starts_worker=false`. Continua sem consultar configuração privada ou gravar
+  arquivos; o modo sem `--scenario-file` preserva a 9.2, coberta pela regressão.
+- Execução real de 60 s após cadastro: **uma máquina nova, um dispositivo novo,
+  10 leituras, 7 eventos, 5 heartbeats, 1 reconhecimento e 10 passos verificados**.
+  Relatório ignorado pelo Git:
+  `.tools/simulator/run-d87af251-b5d5-4a31-8d2c-3d8d10583590.jsonl`.
+- Eventos registrados, nesta ordem: DEVICE_ONLINE, COLOR_RED, ALARM_SOUND,
+  FAULT_CONFIRMED, FAULT_RECOVERED, DEVICE_OFFLINE, DEVICE_ONLINE. O reconhecimento
+  opera sobre o ID de FAULT_CONFIRMED e não cria outra ocorrência de falha.
+- A API confirmou operacional desconhecido nos passos iniciais, FAULT durante
+  falha/reconhecimento, NORMAL após recuperação, OFFLINE no trecho 35–45 s e
+  NORMAL após reconexão e durante UNKNOWN. `Machine.status` administrativo
+  permaneceu NORMAL. Duas leituras e um heartbeat foram suprimidos no trecho offline.
+- `smoke_scenario.py` comparou os payloads das dez leituras e sete eventos via
+  GET por ID, reconhecimento, associação, último heartbeat e estado final. A
+  consulta PostgreSQL confirmou exatamente os conjuntos de IDs/UUIDs nas máquinas
+  desta execução. Não é apenas verificação de resposta 201.
+- As tabelas de destinatários, alertas e tentativas de teste continuaram vazias.
+  Não houve worker, envio externo, alteração de credenciais ou novo seed ADMIN.
+  O ambiente/dados principais e os equipamentos da 9.2 foram preservados.
+- Smoke HTTP/CORS/CSRF/migrations passou, com revisão
+  **0005_alert_test_attempts (head)** e `alembic check` sem divergência.
+  Backend/frontend/PostgreSQL principais e isolados continuaram healthy.
+- A revisão acrescentou uma guarda após a gravação da intenção no relatório:
+  mesmo um disco lento não pode iniciar um POST depois da janela do passo.
+  A regressão com disco atrasado e o roteiro completo com relógio controlado
+  passaram na suíte final. Não foi necessário gerar outro conjunto real para
+  verificar esse caminho de atraso.
+- Diff sem erros de whitespace; permanecem avisos LF/CRLF não bloqueantes.
+  Não foram repetidas as suítes completas de backend/frontend nem testes visuais,
+  pois essas fontes não mudaram. Propagação WS/UI/fila integrada pertence à 9.5.
+
+Critérios da 9.3 atendidos: séries documentadas e explícitas, executor de cenários,
+estados esperados comprovados na API e persistência conferida. Os números são
+fixtures de software, não medições/calibração. A futura matriz integrada de
+duplicidade/conflitos/payload inválido/concorrência da 9.4 não foi executada.
+Serviços, dados e relatório foram mantidos para inspeção. Sem commit nesta tarefa;
+próxima entrega somente mediante autorização.

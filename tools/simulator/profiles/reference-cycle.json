@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "synthetic_only": true,
+  "initial_online": true,
+  "name": "reference-cycle",
+  "samples": {
+    "BLUE_QUIET": [
+      {
+        "color": "BLUE",
+        "red_value": 35,
+        "green_value": 31,
+        "blue_value": 220,
+        "color_confidence": 0.96,
+        "sound_detected": false,
+        "sound_amplitude": 18,
+        "sound_duration_ms": 0
+      },
+      {
+        "color": "BLUE",
+        "red_value": 38,
+        "green_value": 34,
+        "blue_value": 215,
+        "color_confidence": 0.94,
+        "sound_detected": false,
+        "sound_amplitude": 22,
+        "sound_duration_ms": 0
+      }
+    ],
+    "RED_QUIET": [
+      {
+        "color": "RED",
+        "red_value": 220,
+        "green_value": 35,
+        "blue_value": 31,
+        "color_confidence": 0.96,
+        "sound_detected": false,
+        "sound_amplitude": 18,
+        "sound_duration_ms": 0
+      },
+      {
+        "color": "RED",
+        "red_value": 215,
+        "green_value": 38,
+        "blue_value": 34,
+        "color_confidence": 0.94,
+        "sound_detected": false,
+        "sound_amplitude": 22,
+        "sound_duration_ms": 0
+      }
+    ],
+    "BLUE_SOUND": [
+      {
+        "color": "BLUE",
+        "red_value": 35,
+        "green_value": 31,
+        "blue_value": 220,
+        "color_confidence": 0.96,
+        "sound_detected": true,
+        "sound_amplitude": 620,
+        "sound_duration_ms": 650
+      },
+      {
+        "color": "BLUE",
+        "red_value": 38,
+        "green_value": 34,
+        "blue_value": 215,
+        "color_confidence": 0.94,
+        "sound_detected": true,
+        "sound_amplitude": 650,
+        "sound_duration_ms": 700
+      }
+    ],
+    "RED_SOUND": [
+      {
+        "color": "RED",
+        "red_value": 220,
+        "green_value": 35,
+        "blue_value": 31,
+        "color_confidence": 0.96,
+        "sound_detected": true,
+        "sound_amplitude": 620,
+        "sound_duration_ms": 650
+      },
+      {
+        "color": "RED",
+        "red_value": 215,
+        "green_value": 38,
+        "blue_value": 34,
+        "color_confidence": 0.94,
+        "sound_detected": true,
+        "sound_amplitude": 650,
+        "sound_duration_ms": 700
+      }
+    ],
+    "UNKNOWN": [
+      {
+        "color": "UNKNOWN",
+        "red_value": 90,
+        "green_value": 90,
+        "blue_value": 90,
+        "color_confidence": 0.2,
+        "sound_detected": false,
+        "sound_amplitude": 20,
+        "sound_duration_ms": 0
+      },
+      {
+        "color": "UNKNOWN",
+        "red_value": 92,
+        "green_value": 89,
+        "blue_value": 91,
+        "color_confidence": 0.1,
+        "sound_detected": false,
+        "sound_amplitude": 19,
+        "sound_duration_ms": 0
+      }
+    ]
+  },
+  "steps": [
+    {
+      "at_reading_slot": 0,
+      "scenario": "NORMAL",
+      "expected": {
+        "operational_status": null,
+        "fault_active": null,
+        "availability": "ONLINE",
+        "reason": "INSUFFICIENT_EVIDENCE"
+      }
+    },
+    {
+      "at_reading_slot": 1,
+      "scenario": "RED_ONLY",
+      "expected": {
+        "operational_status": null,
+        "fault_active": null,
+        "availability": "ONLINE",
+        "reason": "INSUFFICIENT_EVIDENCE"
+      }
+    },
+    {
+      "at_reading_slot": 2,
+      "scenario": "SOUND_ONLY",
+      "expected": {
+        "operational_status": null,
+        "fault_active": null,
+        "availability": "ONLINE",
+        "reason": "INSUFFICIENT_EVIDENCE"
+      }
+    },
+    {
+      "at_reading_slot": 3,
+      "scenario": "FAULT",
+      "expected": {
+        "operational_status": "FAULT",
+        "fault_active": true,
+        "availability": "ONLINE",
+        "reason": "ACTIVE_FAULT"
+      }
+    },
+    {
+      "at_reading_slot": 4,
+      "scenario": "ACKNOWLEDGE",
+      "expected": {
+        "operational_status": "FAULT",
+        "fault_active": true,
+        "availability": "ONLINE",
+        "reason": "ACTIVE_FAULT"
+      }
+    },
+    {
+      "at_reading_slot": 5,
+      "scenario": "RECOVERY",
+      "expected": {
+        "operational_status": "NORMAL",
+        "fault_active": false,
+        "availability": "ONLINE",
+        "reason": "RECOVERED_AND_ONLINE"
+      }
+    },
+    {
+      "at_reading_slot": 6,
+      "scenario": "NORMAL",
+      "expected": {
+        "operational_status": "NORMAL",
+        "fault_active": false,
+        "availability": "ONLINE",
+        "reason": "RECOVERED_AND_ONLINE"
+      }
+    },
+    {
+      "at_reading_slot": 7,
+      "scenario": "DEVICE_OFFLINE",
+      "expected": {
+        "operational_status": "OFFLINE",
+        "fault_active": false,
+        "availability": "OFFLINE",
+        "reason": "ALL_ACTIVE_DEVICES_OFFLINE"
+      }
+    },
+    {
+      "at_reading_slot": 9,
+      "scenario": "RECONNECT",
+      "expected": {
+        "operational_status": "NORMAL",
+        "fault_active": false,
+        "availability": "ONLINE",
+        "reason": "RECOVERED_AND_ONLINE"
+      }
+    },
+    {
+      "at_reading_slot": 10,
+      "scenario": "UNKNOWN",
+      "expected": {
+        "operational_status": "NORMAL",
+        "fault_active": false,
+        "availability": "ONLINE",
+        "reason": "RECOVERED_AND_ONLINE"
+      }
+    }
+  ]
+}

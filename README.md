@@ -4,6 +4,14 @@ Os blocos abaixo registram as entregas, da mais recente para a mais antiga.
 Os resultados de validação correspondem ao momento de cada entrega; consulte
 [docs/testing.md](docs/testing.md) para o histórico detalhado.
 
+> **Fase 9 — etapa 3: cenários e séries sintéticas.** Roteiro explícito de leituras,
+> falha, reconhecimento, recuperação, offline/reconexão e cor desconhecida:
+> [docs/simulator.md](docs/simulator.md).
+> Validação: 35 testes locais e execução real isolada de 60 s, com 10 leituras,
+> 7 eventos, 5 heartbeats, 1 reconhecimento e 10 verificações operacionais.
+> Payloads e persistência conferidos pela API/PostgreSQL; sem envio externo.
+> Séries artificiais não representam calibração física; integração WS/UI fica na 9.5.
+
 > **Fase 9 — etapa 2: cliente e execução básica do simulador.** ADMIN manual
 > exclusivo, cliente HTTPX autenticado, cadastro explícito e pré-visualização sem
 > escrita: [tools/simulator/README.md](tools/simulator/README.md).

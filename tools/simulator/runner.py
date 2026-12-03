@@ -1,4 +1,6 @@
-"""Explicit equipment provisioning and a finite heartbeat-only run (9.2)."""
+"""Explicit provisioning, durable reports and finite simulator runs."""
+
+from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -7,28 +9,36 @@ import os
 from pathlib import Path
 import subprocess
 import time
-from typing import Callable
+from typing import Callable, TYPE_CHECKING
 from uuid import UUID
 
 from client import ApiClient, ApiFailure
 from configuration import Administrator, Profile
 import environment
 
+if TYPE_CHECKING:
+    from scenarios import Scenario
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def plan(profile: Profile, run_id: UUID, machine_status: str) -> dict:
+def plan(profile: Profile, run_id: UUID, machine_status: str, scenario: Scenario | None = None) -> dict:
     if machine_status != 'NORMAL':
         raise ValueError('basic_run_requires_explicit_normal_administrative_status')
-    return {'schema_version': 1, 'run_id': str(run_id), 'scenario': 'HEARTBEAT_ONLY',
+    result = {'schema_version': 1, 'run_id': str(run_id), 'scenario': 'HEARTBEAT_ONLY',
             'profile': asdict(profile), 'machine_status': machine_status,
             'identity_prefix': f'SIM-{run_id}',
             'creates': {'machines': profile.machine_count,
                         'devices': profile.machine_count * profile.devices_per_machine},
             'duration_scope': 'heartbeat scheduling after provisioning',
             'writes_readings': False, 'writes_events': False, 'starts_worker': False}
+    if scenario is not None:
+        result.update(scenario=scenario.name, scenario_definition=scenario.description(profile),
+                      duration_scope='scenario scheduling after provisioning',
+                      writes_readings=True, writes_events=True)
+    return result
 
 
 class Journal:
@@ -120,17 +130,21 @@ def heartbeat_run(client: ApiClient, equipment: list[Equipment], profile: Profil
 
 
 def execute(client: ApiClient, admin: Administrator, profile: Profile, run_id: UUID, status: str,
-            journal: Journal) -> int:
-    journal.write('run_started', **plan(profile, run_id, status), revision=revision(),
+            journal: Journal, scenario: Scenario | None = None) -> int:
+    journal.write('run_started', **plan(profile, run_id, status, scenario), revision=revision(),
                   working_tree_dirty=working_tree_dirty())
     try:
         client.ready()
         client.login(admin)
         journal.write('authenticated_admin')
         equipment = provision(client, profile, run_id, status, journal)
-        journal.write('heartbeat_run_started')
-        count = heartbeat_run(client, equipment, profile, journal)
-        journal.write('run_finished', outcome='completed', heartbeat_count=count,
+        if scenario is None:
+            journal.write('heartbeat_run_started')
+            counts = {'heartbeat_count': heartbeat_run(client, equipment, profile, journal)}
+        else:
+            from scenarios import run_scenario
+            counts = run_scenario(client, equipment, profile, scenario, run_id, journal)
+        journal.write('run_finished', outcome='completed', **counts,
                       machine_count=profile.machine_count, device_count=len(equipment))
         return 0
     except ApiFailure as error:

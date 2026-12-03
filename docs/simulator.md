@@ -1,7 +1,7 @@
 # Fase 9 — contrato do simulador
 
-Status: proposta de seis entregas aprovada pelo usuário; **9.1 e 9.2 implementadas**.
-A 9.2 foi autorizada em 2026-12-02. Parâmetros locais abaixo aprovados em 2026-12-01.
+Status: proposta de seis entregas aprovada pelo usuário; **9.1, 9.2 e 9.3 implementadas**.
+A 9.3 foi autorizada em 2026-12-02. Parâmetros locais abaixo aprovados em 2026-12-01.
 Base: seções 48–50 e Fase 9 do PROJECT_MASTER_PROMPT.md, contratos de
 [leituras](readings.md), [eventos](events.md), [equipamentos](equipment.md),
 [estado operacional](pre-frontend-contracts.md), [fila](alert-queue.md) e
@@ -16,8 +16,9 @@ reutiliza HTTPX 0.28.1, com manifesto próprio para instalação independente.
 
 9.1 entregou documentação, perfil explícito e ambiente verificável. A 9.2 adiciona
 ADMIN manual exclusivo, cliente autenticado, cadastro explícito, pré-visualização
-sem escrita e execução de heartbeats limitada pelo perfil. Não há ingestão de
-leituras/eventos nem envio. Os cenários abaixo continuam como critérios da 9.3–9.6.
+sem escrita e execução de heartbeats limitada pelo perfil. A 9.3 acrescenta
+leituras/eventos, reconhecimento e verificações de estado em um roteiro sintético.
+Robustez ampliada e propagação integrada continuam nas entregas 9.4–9.6. Não há envio externo.
 
 O produtor simulado publica a leitura **e** o evento correspondentes ao roteiro.
 Isso não valida o algoritmo físico de correlação, thresholds, debounce ou drivers.
@@ -37,7 +38,7 @@ Não tratar amplitude como dB ou RGB como valores calibrados.
 | Banco / usuário PostgreSQL | `machine_monitor_sim`, somente nessa instância |
 | Credenciais | PostgreSQL, JWT e API key novos, gerados localmente |
 | Sessão | Durações atuais de 30/60 minutos preservadas |
-| Alertas na 9.1 | EMAIL/TELEGRAM desabilitados; nenhum worker ou credencial de provider |
+| Alertas na 9.1–9.3 | EMAIL/TELEGRAM desabilitados; nenhum worker ou credencial de provider |
 
 O Compose reutiliza definições do projeto com `extends`, mantendo Dockerfiles e
 versões existentes. Backend/frontend recebem nomes de imagem exclusivos; o volume
@@ -70,7 +71,7 @@ ambiente principal. Operação em [tools/simulator/README.md](../tools/simulator
 | Intervalo de heartbeat | 10 segundos |
 | Timeout HTTP | 10 segundos |
 
-Sem defaults implícitos no futuro executor. Quantidades/intervalos precisam ser
+Sem defaults implícitos no executor. Quantidades/intervalos precisam ser
 positivos e finitos; configuração incompleta deve falhar antes de escrever.
 A duração limita o agendamento; requisição já em andamento respeita seu timeout.
 Usar relógio monotônico para intervalos e UTC para payloads. Não recuperar atrasos
@@ -88,9 +89,10 @@ UUID de execução não substitui UUID próprio de cada leitura/evento.
 Persistir o mapeamento IDs/UUIDs no relatório local sem tokens, senhas, cabeçalhos
 de autenticação ou configuração completa. Nenhum dado sintético é seed de produção.
 
-As séries numéricas sintéticas de cor/amplitude/duração serão fornecidas como
-perfis de dados documentados na 9.3; não são limites físicos nem estão implementadas
-na 9.1. Não usar números arbitrários como calibração de hardware.
+As séries numéricas sintéticas de cor/amplitude/duração estão no arquivo versionado
+`tools/simulator/profiles/reference-cycle.json`, descrito na seção 8. São fixtures
+explícitas para exercitar contratos e histórico; não são limites físicos, medições
+reais nem parâmetros de calibração. Os valores não ficam como defaults no executor.
 
 ## 4. Interfaces existentes
 
@@ -151,7 +153,7 @@ cor UNKNOWN da leitura não implica operacional desconhecido.
 
 ## 6. Alertas e interface
 
-9.1 não executa nem habilita envios. Na 9.5, ativação externa exige autorização
+9.1–9.3 não executam nem habilitam envios. Na 9.5, ativação externa exige autorização
 específica de canal, destinatário e quantidade, ambiente/filas inspecionados e
 configuração dedicada. Não herdar destinatários nem credenciais do ambiente principal.
 Nenhum worker é iniciado automaticamente pelo simulador.
@@ -179,11 +181,11 @@ Histórico, filtros, gráficos e paginação devem ser avaliados com IDs/UUIDs d
 | 9.5 | Propagação API/banco/WS/frontend/fila; envio externo controlado quando autorizado |
 | 9.6 | Regressão completa, execução reproduzível, relatórios e documentação final |
 
-As linhas 9.1 e 9.2 estão implementadas. Na 9.2, `HEARTBEAT_ONLY` executou o perfil
+As linhas 9.1, 9.2 e 9.3 estão implementadas. Na 9.2, `HEARTBEAT_ONLY` executou o perfil
 aprovado: uma máquina, um dispositivo e seis heartbeats durante 60 segundos, com
 persistência verificada. `--machine-status NORMAL` é parâmetro obrigatório de
 cadastro administrativo, não declaração de estado operacional. O intervalo de
-leituras permanece reservado à 9.3; não houve eventos sintéticos de recuperação.
+leituras foi utilizado na 9.3; a execução da 9.2 não gerou eventos.
 
 O cliente não segue redirecionamentos nem repete escritas após falha. Tokens ficam
 em memória; renovação antes de operações administrativas usa o contrato existente.
@@ -192,6 +194,91 @@ resultados incertos, sem segredos. Execução interrompida não limpa dados. Uma
 execução sempre cria outro conjunto SIMULACAO, sem assumir retomada do anterior.
 Pré-visualização não acessa rede, Docker ou credenciais e não cria arquivos.
 
-Testes de isolamento e heartbeat não comprovam execução dos cenários. Critérios
-completos de simulação e hardware não são antecipados. Evidências executadas:
+Na 9.3, o roteiro de referência executou dez leituras, sete eventos, cinco
+heartbeats, um reconhecimento e dez verificações operacionais. A API e o banco
+confirmaram os registros; não houve destinatários/alertas/envios. Critérios
+completos de integração e hardware não são antecipados. Evidências executadas:
 [testing.md](testing.md). Comandos e limites: [README do simulador](../tools/simulator/README.md).
+
+## 8. Roteiro e séries da 9.3
+
+`reference-cycle.json` declara `synthetic_only=true`, `initial_online=true`,
+amostras e passos. O comando exige `--scenario-file` para usar esse roteiro;
+sem essa opção mantém o modo de heartbeat da 9.2. Preview mostra os dados e tempos
+sem consultar API/Docker/credenciais nem escrever arquivos.
+
+Os passos usam `at_reading_slot`, multiplicado pelo intervalo de leitura do perfil.
+Assim, o roteiro usa os intervalos já aprovados sem criar outro temporizador
+operacional implícito. Com `initial.json`, a janela começa após o cadastro:
+
+| Tempo | Passo | Ocorrência explícita | Estado esperado após o passo |
+| --- | --- | --- | --- |
+| 0 s | NORMAL | DEVICE_ONLINE/INFO inicial; BLUE sem som | Operacional null, fault_active null, ONLINE |
+| 5 s | RED_ONLY | COLOR_RED/WARNING; RED sem som | Continua sem evidência de falha/recuperação |
+| 10 s | SOUND_ONLY | ALARM_SOUND/WARNING; BLUE com som | Continua sem evidência de falha/recuperação |
+| 15 s | FAULT | FAULT_CONFIRMED/CRITICAL; RED com som | FAULT, fault_active true |
+| 20 s | ACKNOWLEDGE | Reconhece o ID da falha, sem corpo HTTP; mantém RED com som | Continua FAULT |
+| 25 s | RECOVERY | FAULT_RECOVERED/INFO; BLUE sem som | NORMAL, fault_active false, ONLINE |
+| 30 s | NORMAL | BLUE sem som, sem repetir evento | Continua NORMAL |
+| 35–45 s | DEVICE_OFFLINE | DEVICE_OFFLINE/WARNING na entrada; suspende leituras/heartbeat | OFFLINE, fault_active false |
+| 45 s | RECONNECT | DEVICE_ONLINE/INFO; retoma BLUE sem som | NORMAL, porque já existe recuperação |
+| 50–60 s | UNKNOWN | Leituras UNKNOWN sem novos eventos | Continua NORMAL; cor não redefine o estado |
+
+O controlador publica DEVICE_OFFLINE enquanto tem conexão HTTP. Não se está
+testando detecção automática de silêncio nem desconexão física. O heartbeat
+previsto em 40 s e leituras de 35/40 s são suprimidos pelo roteiro; a cadência de
+heartbeat é retomada em 50 s. Sem atrasos, são 10 leituras, 7 eventos, 5 heartbeats,
+1 reconhecimento e 10 passos verificados por máquina. O timestamp de cada
+ocorrência é UTC atual; cada UUID é próprio e registrado antes do POST.
+
+### Valores sintéticos explícitos
+
+Cada série contém duas amostras, alternadas pelo índice absoluto do slot de
+leitura (`slot % tamanho_da_série`). Os rótulos BLUE/RED/UNKNOWN e sound_detected
+são fornecidos pelo roteiro; não são calculados por thresholds de RGB/amplitude.
+
+| Série | RGB das duas amostras | Confiança | Som | Amplitude bruta | Duração ms |
+| --- | --- | --- | --- | --- | --- |
+| BLUE_QUIET | (35,31,220); (38,34,215) | 0.96; 0.94 | false | 18; 22 | 0; 0 |
+| RED_QUIET | (220,35,31); (215,38,34) | 0.96; 0.94 | false | 18; 22 | 0; 0 |
+| BLUE_SOUND | (35,31,220); (38,34,215) | 0.96; 0.94 | true | 620; 650 | 650; 700 |
+| RED_SOUND | (220,35,31); (215,38,34) | 0.96; 0.94 | true | 620; 650 | 650; 700 |
+| UNKNOWN | (90,90,90); (92,89,91) | 0.2; 0.1 | false | 20; 19 | 0; 0 |
+
+O primeiro RGB vermelho/confiança/duração acompanha o exemplo conceitual da
+seção 50; demais números são fixtures deliberadamente artificiais. Nenhuma
+amplitude é normalizada ou expressa em dB. A validação permite valores finitos
+brutos, inclusive negativos, e RGB além de 255, conforme o contrato existente.
+Números não finitos, campos inesperados, tipos incorretos e valores fora dos
+domínios da API são rejeitados antes do cadastro. Não enviar esses valores ao firmware.
+
+### Execução e limites
+
+O executor reutiliza o cliente da 9.2. Ingestão usa exclusivamente X-API-Key;
+consulta e reconhecimento usam access JWT. Cada evento só é publicado na entrada
+do passo; as leituras seguintes não repetem FAULT_CONFIRMED. A recuperação exige
+uma falha anterior no roteiro; reconhecimento não adiciona campos administrativos
+ao POST de eventos. Nenhuma operação altera Machine.status por ingestão.
+
+Cada passo declara `expected` (operational_status, fault_active, availability,
+reason), comparado ao endpoint de dashboard; não se implementa novamente a regra
+de negócio do backend. O campo administrativo deve continuar NORMAL. Ausência de
+campos ou divergência encerra a execução com `operational_state_mismatch`.
+
+Leituras/heartbeats atrasados não são recuperados em rajadas. Transições semânticas
+não são puladas para fingir conclusão: perda da janela retorna
+`scenario_schedule_overrun`; passos não verificados retornam `scenario_incomplete`.
+Requisição em andamento pode terminar após a janela; não são iniciadas outras
+operações daquela janela. HTTP falho/interrupção preserva os registros anteriores
+e a intenção com UUID/payload original, sem retry, rollback global ou limpeza.
+
+O relatório inclui a definição do roteiro, contadores, IDs/UUIDs, payloads
+sintéticos enviados e verificações de estado. O smoke posterior compara todas as
+leituras/eventos pela API e seus conjuntos de IDs/UUIDs no PostgreSQL. Não compara
+apenas o status HTTP. Os registros da 9.2 são preservados; cada execução cria seu
+próprio conjunto SIMULACAO.
+
+Não há cenários de payload inválido/replay/conflito/concorrência nesta entrega,
+nem validação de propagação WS/UI ou entrega externa. Essas verificações continuam
+nas etapas 9.4 e 9.5. As regressões locais de falha do cliente protegem a 9.3, mas
+não substituem a futura matriz integrada de robustez.
